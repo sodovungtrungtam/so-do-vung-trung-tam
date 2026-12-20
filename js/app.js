@@ -438,7 +438,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('g[
 $('#role').value=S.role;
 render();
 const remd={};
-const remChk=()=>{const d=new Date(),dn=DAYS[d.getDay()],m=d.getHours()*60+d.getMinutes();for(const x of S.sched.filter(x=>x.ai===grp(S.role)&&x.day===dn)){const t=+x.gio.slice(0,2)*60+ +x.gio.slice(3,5),k=x.id+today();if(m>=t-(x.nhac||0)&&m<=t&&!remd[k]){remd[k]=1;const r=$('#rem');r.innerHTML=`<span>Nhắc lịch: ${esc(x.gio)} · ${esc(x.vc)}${t-m>0?' (còn '+(t-m)+' phút)':' (đến giờ)'}</span><button class="mini" data-a="remx">Đã biết</button>`;r.hidden=false;toast('Nhắc lịch: '+x.vc)}}};
+const remChk=()=>{const d=new Date(),dn=DAYS[d.getDay()],m=d.getHours()*60+d.getMinutes();const lt=window.SODO_LICH_TOI&&window.SODO_LICH_TOI();for(const x of S.sched.filter(x=>(lt?lt.includes(x.ai):x.ai===grp(S.role))&&x.day===dn)){const t=+x.gio.slice(0,2)*60+ +x.gio.slice(3,5),k=x.id+today();if(m>=t-(x.nhac||0)&&m<=t&&!remd[k]){remd[k]=1;const r=$('#rem');r.innerHTML=`<span>Nhắc lịch: ${esc(x.gio)} · ${esc(x.vc)}${t-m>0?' (còn '+(t-m)+' phút)':' (đến giờ)'}</span><button class="mini" data-a="remx">Đã biết</button>`;r.hidden=false;toast('Nhắc lịch: '+x.vc)}}};
 remChk();setInterval(remChk,30000);
 const tick=()=>setTimeout(()=>{if(S.view==='home')render();tick()},(slot()+1)*SLOT-Date.now()+500);tick();
 /* Cầu nối cho js/that.js (bản thật: đăng nhập Gmail, Lọc nhà ĐTK) */
