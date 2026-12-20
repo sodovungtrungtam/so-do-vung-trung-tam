@@ -204,3 +204,6 @@ body.khoa{overflow:hidden}
 .dlgal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
 .dlbai{white-space:normal;line-height:1.55;font-size:15px}
 @media (max-width:420px){.dli{grid-template-columns:92px 1fr}}
+.atab{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--line);padding:4px;border-radius:14px;margin:10px 0 12px}
+.atab button{min-height:40px;border:0;border-radius:11px;background:none;font:inherit;font-weight:700;color:var(--mut)}
+.atab button.on{background:var(--pan);color:var(--red);box-shadow:var(--sh)}

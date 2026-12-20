@@ -17,7 +17,7 @@
   const VT = { ct: 'Chủ tịch', gdv: 'Giám đốc vùng', tkv: 'Trưởng khu vực', tl: 'Trợ lý vùng', sep: 'Sếp phòng', cg: 'Chuyên gia', ctv: 'Cộng tác viên' };
   const TT = { cho_duyet: 'Chờ duyệt', hoat_dong: 'Đang hoạt động', tu_choi: 'Đã từ chối', tam_ngung: 'Tạm ngưng' };
   const $1 = (s) => document.querySelector(s);
-  const LIVE = (window.SODO_LIVE = { me: null, buoc: 'email', gmail: '', loi: '', ban: false, xemMau: false });
+  const LIVE = (window.SODO_LIVE = { me: null, buoc: 'email', che: 'login', gmail: '', loi: '', ban: false, xemMau: false, khoaDen: 0 });
 
   /* ---------- Chức năng mới trong danh sách ---------- */
   const iLoc = MODS.findIndex((m) => m[0] === 'loc');
@@ -27,11 +27,29 @@
   IC.dtk = 'M3 21h18M5 21V8l7-5 7 5v13M10 21v-6h4v6M11 10a2 2 0 1 0 0 .01M16 16l3 3';
   IC.duyet = 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-4 3-6 7-6 1.5 0 2.8.3 3.9.8M16 19l2 2 4-4';
 
-  /* ---------- Màn đăng nhập (che app cho tới khi được duyệt) ---------- */
+  /* ---------- Mã máy: mỗi tài khoản chỉ đăng nhập trên 1 thiết bị ---------- */
+  function maMay() {
+    const K = 'sodo-ma-may';
+    try {
+      let v = localStorage.getItem(K);
+      if (!v) { v = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem(K, v); }
+      return v;
+    } catch (e) { return 'may-khong-luu-' + navigator.userAgent.length; }
+  }
+  function tenMay() {
+    const u = navigator.userAgent || '';
+    const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Máy Mac' : /Windows/.test(u) ? 'Máy Windows' : 'Thiết bị';
+    const br = /Zalo/i.test(u) ? 'Zalo' : /FBAN|FBAV/.test(u) ? 'Facebook' : /CriOS|Chrome/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : /Firefox|FxiOS/.test(u) ? 'Firefox' : 'trình duyệt';
+    return os + ' · ' + br;
+  }
+  const MAY_KHAC = 'Tài khoản này đang đăng nhập trên một máy khác. Nhờ Trợ lý Vùng bấm “Reset đăng nhập” giúp bạn, rồi đăng nhập lại trên máy này nhé.';
+
+  /* ---------- Màn đăng ký / đăng nhập (che app cho tới khi được duyệt) ---------- */
   const box = document.createElement('div');
   box.id = 'auth';
   box.hidden = true;
   document.body.appendChild(box);
+  const conKhoa = () => Math.max(0, Math.ceil((LIVE.khoaDen - Date.now()) / 1000));
 
   function veAuth() {
     if (!sb || LIVE.xemMau || (LIVE.me && LIVE.me.trang_thai === 'hoat_dong' && LIVE.me.ho_ten)) {
@@ -43,25 +61,32 @@
     document.body.classList.add('khoa');
     const loi = LIVE.loi ? `<p class="aloi" role="alert">${esc(LIVE.loi)}</p>` : '';
     const ban = LIVE.ban ? ' disabled' : '';
+    const dk = LIVE.che === 'reg';
     let than = '';
     if (LIVE.me && !LIVE.me.ho_ten) {
-      than = `<h2>Chào bạn mới 👋</h2><p class="mut sm">Điền thông tin để Trợ lý Vùng biết bạn là ai nhé.</p>
-      <form class="form" data-f="tkInfo">${F('Họ và tên', '<input name="ho_ten" required autocomplete="name">')}${F('Số điện thoại', '<input name="sdt" type="tel" inputmode="tel" autocomplete="tel">')}${F('Phòng', '<input name="phong" placeholder="VD: Hoa Sen, Kim Long…">')}${loi}<button class="btn"${ban}>Lưu thông tin</button></form>
-      <button class="lk2 mt" data-a="tkOut">Đăng xuất</button>`;
+      than = `<h2>Đăng ký · thông tin của bạn</h2><p class="mut sm">Gmail <b>${esc(LIVE.me.gmail || '')}</b> đã xác nhận ✅. Điền thông tin để Trợ lý Vùng duyệt nhé.</p>
+      <form class="form" data-f="tkInfo">${F('Họ và tên', '<input name="ho_ten" required autocomplete="name">')}${F('Số điện thoại', '<input name="sdt" type="tel" inputmode="tel" autocomplete="tel">')}${F('Phòng', '<input name="phong" placeholder="VD: Hoa Sen, Kim Long…">')}${loi}<button class="btn"${ban}>Gửi đăng ký</button></form>
+      <button class="lk2 mt" data-a="tkOut">Hủy, đăng xuất</button>`;
     } else if (LIVE.me) {
       const tc = LIVE.me.trang_thai === 'tu_choi', tn = LIVE.me.trang_thai === 'tam_ngung';
       than = `<h2>${tc ? 'Tài khoản chưa được duyệt' : tn ? 'Tài khoản đang tạm ngưng' : 'Đang chờ duyệt ⏳'}</h2>
       <p class="sm">Chào <b>${esc(LIVE.me.ho_ten)}</b> (${esc(LIVE.me.gmail)}).</p>
       <p class="mut sm">${tc || tn ? 'Bạn liên hệ Trợ lý Vùng giúp mình nhé.' : 'Trợ lý Vùng sẽ duyệt và chọn vai trò cho bạn. Duyệt xong bấm “Kiểm tra lại” là vào được app.'}</p>${loi}
       <button class="btn" data-a="tkLai"${ban}>Kiểm tra lại</button><button class="lk2 mt" data-a="tkOut">Đăng xuất</button>`;
+    } else if (conKhoa() > 0) {
+      const p = Math.ceil(conKhoa() / 60);
+      than = `<h2>Tạm khóa 🔒</h2><p class="sm">Nhập sai mã 5 lần nên máy này tạm khóa đăng nhập <b>${esc(LIVE.gmail)}</b> khoảng <b>${p} phút</b>.</p><p class="mut sm">Cần gấp thì nhờ Trợ lý Vùng mở khóa giúp nhé.</p>
+      <button class="btn g" data-a="tkDoi">Dùng Gmail khác</button>`;
     } else if (LIVE.buoc === 'ma') {
-      than = `<h2>Nhập mã trong Gmail</h2><p class="mut sm">Mã 6 số vừa gửi tới <b>${esc(LIVE.gmail)}</b>. Không thấy thì xem thư mục Spam/Quảng cáo nhé.</p>
-      <form class="form" data-f="tkMa">${F('Mã đăng nhập', '<input name="ma" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required autofocus>')}${loi}<button class="btn"${ban}>Đăng nhập</button></form>
+      than = `<h2>Nhập mã 6 số</h2><p class="mut sm">Mã vừa gửi tới <b>${esc(LIVE.gmail)}</b>. Không thấy thì xem thư mục Spam/Quảng cáo nhé.</p>
+      <form class="form" data-f="tkMa">${F('Mã trong Gmail', '<input name="ma" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="7" required autofocus placeholder="••••••">')}${loi}<button class="btn"${ban}>${LIVE.ban ? 'Đang kiểm tra…' : dk ? 'Xác nhận đăng ký' : 'Đăng nhập'}</button></form>
       <div class="row mt"><button class="lk2" data-a="tkGuiLai"${ban}>Gửi lại mã</button><button class="lk2" data-a="tkDoi">Đổi Gmail khác</button></div>`;
     } else {
-      than = `<h2>Đăng nhập Sổ Đỏ</h2><p class="mut sm">Dùng Gmail của bạn. Lần đầu đăng nhập, Trợ lý Vùng sẽ duyệt tài khoản.</p>
-      <form class="form" data-f="tkGmail">${F('Gmail', `<input name="gmail" type="email" inputmode="email" autocomplete="email" required value="${esc(LIVE.gmail)}" placeholder="tenban@gmail.com">`)}${loi}<button class="btn"${ban}>${LIVE.ban ? 'Đang gửi mã…' : 'Gửi mã về Gmail'}</button></form>
-      <button class="lk2 mt" data-a="tkMau">Xem thử bản mẫu (không cần đăng nhập)</button>`;
+      than = `<div class="atab" role="tablist"><button role="tab" aria-selected="${!dk}" class="${dk ? '' : 'on'}" data-a="tkChe" data-id="login">Đăng nhập</button><button role="tab" aria-selected="${dk}" class="${dk ? 'on' : ''}" data-a="tkChe" data-id="reg">Đăng ký mới</button></div>
+      <p class="mut sm">${dk ? 'Nhập Gmail của bạn, app gửi mã 6 số về Gmail để xác nhận. Đăng ký xong Trợ lý Vùng sẽ duyệt.' : 'Nhập Gmail đã đăng ký, app gửi mã 6 số về Gmail để đăng nhập.'}</p>
+      <form class="form" data-f="tkGmail">${F('Gmail', `<input name="gmail" type="email" inputmode="email" autocomplete="email" required value="${esc(LIVE.gmail)}" placeholder="tenban@gmail.com">`)}${loi}<button class="btn"${ban}>${LIVE.ban ? 'Đang gửi mã…' : 'Gửi mã 6 số về Gmail'}</button></form>
+      <p class="mut sm">Mỗi tài khoản chỉ đăng nhập trên <b>1 thiết bị</b>.</p>
+      <button class="lk2" data-a="tkMau">Xem thử bản mẫu (không cần đăng nhập)</button>`;
     }
     box.innerHTML = `<div class="acard"><div class="alogo">SỔ ĐỎ · VÙNG TRUNG TÂM</div>${than}</div>`;
   }
@@ -78,18 +103,27 @@
     veAuth();
   }
 
+  /* Đọc hồ sơ + giữ máy. Máy khác đang giữ tài khoản → đăng xuất máy này. */
   async function taiToi() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { LIVE.me = null; return null; }
+    const { data: g, error: eg } = await sb.rpc('giu_thiet_bi', { p_ma: maMay(), p_ten: tenMay() });
+    if (!eg && g === 'khac') {
+      try { await sb.auth.signOut(); } catch (e) {}
+      LIVE.me = null; LIVE.buoc = 'email';
+      throw new Error(MAY_KHAC);
+    }
     const { data, error } = await sb.from('nguoi_dung').select('*').eq('id', session.user.id).maybeSingle();
     if (error) throw error;
+    if (!data) { try { await sb.auth.signOut(); } catch (e) {} throw new Error('Chưa thấy tài khoản. Bấm “Đăng ký mới” giúp mình nhé.'); }
     return data;
   }
 
   const loiVi = (e) => {
     const m = String((e && e.message) || e || '');
-    if (/rate limit|too many|security purposes/i.test(m)) return 'Gửi mã nhiều quá, đợi khoảng 1 phút rồi thử lại nha.';
-    if (/expired|invalid|token/i.test(m)) return 'Mã chưa đúng hoặc đã hết hạn. Kiểm tra lại hoặc bấm “Gửi lại mã”.';
+    if (/rate limit|too many|security purposes|over_email_send/i.test(m)) return 'Gửi mã nhiều quá, đợi khoảng 1 phút rồi thử lại nha.';
+    if (/expired|invalid|otp|token/i.test(m)) return 'Mã chưa đúng hoặc đã hết hạn. Kiểm tra lại hoặc bấm “Gửi lại mã”.';
+    if (/signups not allowed|user not found/i.test(m)) return 'Gmail này chưa có tài khoản. Bấm “Đăng ký mới” để tạo nhé.';
     if (/fetch|network/i.test(m)) return 'Mạng đang chập chờn, thử lại giúp mình nhé.';
     return m || 'Có lỗi, thử lại giúp mình nhé.';
   };
@@ -99,11 +133,19 @@
     try { await fn(); } catch (e) { LIVE.loi = loiVi(e); }
     LIVE.ban = false; veAuth();
   }
+  async function kiemTra() {
+    const { data: k, error } = await sb.rpc('kiem_tra_dang_nhap', { p_gmail: LIVE.gmail, p_thiet_bi: maMay() });
+    if (error) throw error;
+    if (k.khoa_con_giay > 0) { LIVE.khoaDen = Date.now() + k.khoa_con_giay * 1000; return false; }
+    if (LIVE.che === 'login' && !k.co_tai_khoan) throw new Error('Gmail này chưa có tài khoản. Bấm “Đăng ký mới” để tạo nhé.');
+    if (LIVE.che === 'reg' && k.co_tai_khoan) throw new Error('Gmail này đã đăng ký rồi. Chuyển sang “Đăng nhập” nhé.');
+    return true;
+  }
   async function guiMa() {
-    const { error } = await sb.auth.signInWithOtp({ email: LIVE.gmail, options: { shouldCreateUser: true } });
+    const { error } = await sb.auth.signInWithOtp({ email: LIVE.gmail, options: { shouldCreateUser: LIVE.che === 'reg' } });
     if (error) throw error;
     LIVE.buoc = 'ma';
-    toast('Đã gửi mã, mở Gmail xem nhé');
+    toast('Đã gửi mã 6 số, mở Gmail xem nhé');
   }
 
   Object.assign(FORM, {
@@ -111,12 +153,23 @@
       const e = String(d.gmail || '').toLowerCase().trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Error('Gmail chưa đúng dạng, ví dụ tenban@gmail.com');
       LIVE.gmail = e;
-      await guiMa();
+      if (await kiemTra()) await guiMa();
     }),
     tkMa: (d) => lam(async () => {
-      const { error } = await sb.auth.verifyOtp({ email: LIVE.gmail, token: String(d.ma || '').replace(/\D/g, ''), type: 'email' });
-      if (error) throw error;
-      vaoApp(await taiToi());
+      const ma = String(d.ma || '').replace(/\D/g, '');
+      if (ma.length !== 6) throw new Error('Mã gồm đúng 6 số nhé.');
+      const { error } = await sb.auth.verifyOtp({ email: LIVE.gmail, token: ma, type: 'email' });
+      if (error) {
+        if (error.status === 429) throw error;
+        const { data: r, error: e3 } = await sb.rpc('ghi_otp_sai', { p_gmail: LIVE.gmail, p_thiet_bi: maMay() });
+        if (e3) throw e3;
+        if (r.khoa_con_giay > 0) { LIVE.khoaDen = Date.now() + r.khoa_con_giay * 1000; LIVE.buoc = 'email'; return; }
+        throw new Error(`Mã chưa đúng hoặc đã hết hạn. Còn ${r.con_lan} lần thử.`);
+      }
+      await sb.rpc('xoa_otp_sai', { p_thiet_bi: maMay() }).then(() => {}, () => {});
+      const m = await taiToi();
+      vaoApp(m);
+      if (m && m.trang_thai === 'hoat_dong' && m.ho_ten) toast('Chào mừng ' + m.ho_ten + ' về nhà Sổ Đỏ!');
     }),
     tkInfo: (d) => lam(async () => {
       const ten = String(d.ho_ten || '').trim();
@@ -125,13 +178,19 @@
       if (error) throw error;
       vaoApp(await taiToi());
       if (LIVE.me.trang_thai === 'hoat_dong') toast('Chào mừng ' + ten + ' về nhà Sổ Đỏ!');
+      else toast('Đã gửi đăng ký, chờ Trợ lý Vùng duyệt nhé');
     })
   });
   Object.assign(ACT, {
+    tkChe: (k) => { LIVE.che = k === 'reg' ? 'reg' : 'login'; LIVE.loi = ''; veAuth(); },
     tkGuiLai: () => lam(guiMa),
-    tkDoi: () => { LIVE.buoc = 'email'; LIVE.loi = ''; veAuth(); },
+    tkDoi: () => { LIVE.buoc = 'email'; LIVE.loi = ''; LIVE.khoaDen = 0; LIVE.gmail = ''; veAuth(); },
     tkLai: () => lam(async () => vaoApp(await taiToi())),
-    tkOut: async () => { try { await sb.auth.signOut(); } catch (e) {} LIVE.me = null; LIVE.buoc = 'email'; LIVE.xemMau = false; veAuth(); },
+    tkOut: async () => {
+      try { await sb.rpc('tha_thiet_bi', { p_ma: maMay() }); } catch (e) {}
+      try { await sb.auth.signOut(); } catch (e) {}
+      LIVE.me = null; LIVE.buoc = 'email'; LIVE.xemMau = false; veAuth();
+    },
     tkMau: () => { LIVE.xemMau = true; veAuth(); toast('Đang xem bản mẫu, dữ liệu chỉ lưu trên máy này'); },
     tkVao: () => { LIVE.xemMau = false; veAuth(); }
   });
@@ -144,6 +203,8 @@
       const { data, error } = await sb.from('nguoi_dung').select('*').order('tao_luc', { ascending: false });
       if (error) throw error;
       DUYET.ds = data || []; DUYET.loi = '';
+      const { data: tb } = await sb.rpc('ds_thiet_bi');
+      DUYET.may = {}; for (const t of tb || []) DUYET.may[t.nguoi_dung_id] = t;
     } catch (e) { DUYET.loi = loiVi(e); }
     DUYET.tai = false;
     if (APP.S.view === 'duyet') render();
@@ -156,7 +217,9 @@
     const chon = (u) => `<select data-vt="${u.id}" aria-label="Vai trò">${Object.keys(VT).map((k) => `<option value="${k}"${(u.vai_tro || 'ctv') === k ? ' selected' : ''}>${VT[k]}</option>`).join('')}</select>`;
     const the = (u) => `<div class="card"><div class="row"><b>${esc(u.ho_ten || '(chưa điền tên)')}</b><span class="tag ${u.trang_thai === 'hoat_dong' ? 'k' : u.trang_thai === 'cho_duyet' ? 'y' : 'r'}">${TT[u.trang_thai] || u.trang_thai}</span></div>
       <div class="mut sm">${esc(u.gmail || '')}${u.sdt ? ' · ' + esc(u.sdt) : ''}${u.phong ? ' · Phòng ' + esc(u.phong) : ''}</div>
-      <div class="row g8">${chon(u)}${u.trang_thai !== 'hoat_dong' ? `<button class="btn" data-a="dtDuyet" data-id="${u.id}" data-k="hoat_dong">Duyệt</button>` : `<button class="btn g" data-a="dtDuyet" data-id="${u.id}" data-k="hoat_dong">Lưu vai trò</button>`}${u.id !== LIVE.me.id ? (u.trang_thai === 'cho_duyet' ? `<button class="btn g" data-a="dtDuyet" data-id="${u.id}" data-k="tu_choi">Từ chối</button>` : u.trang_thai === 'hoat_dong' ? `<button class="btn g" data-a="dtDuyet" data-id="${u.id}" data-k="tam_ngung">Tạm ngưng</button>` : '') : ''}</div></div>`;
+      <div class="mut sm">📱 ${(DUYET.may || {})[u.id] ? esc(DUYET.may[u.id].ten_may || 'Thiết bị') + ' · từ ' + new Date(DUYET.may[u.id].gan_luc).toLocaleDateString('vi-VN') : 'Chưa giữ máy nào'}</div>
+      <div class="row g8">${chon(u)}${u.trang_thai !== 'hoat_dong' ? `<button class="btn" data-a="dtDuyet" data-id="${u.id}" data-k="hoat_dong">Duyệt</button>` : `<button class="btn g" data-a="dtDuyet" data-id="${u.id}" data-k="hoat_dong">Lưu vai trò</button>`}${u.id !== LIVE.me.id ? (u.trang_thai === 'cho_duyet' ? `<button class="btn g" data-a="dtDuyet" data-id="${u.id}" data-k="tu_choi">Từ chối</button>` : u.trang_thai === 'hoat_dong' ? `<button class="btn g" data-a="dtDuyet" data-id="${u.id}" data-k="tam_ngung">Tạm ngưng</button>` : '') : ''}</div>
+      ${u.id !== LIVE.me.id ? `<div class="row g8">${(DUYET.may || {})[u.id] ? `<button class="mini" data-a="dtReset" data-id="${u.id}">🔄 Reset đăng nhập</button>` : ''}<button class="mini" data-a="dtMoKhoa" data-id="${esc(u.gmail || '')}">🔓 Mở khóa nhập mã</button></div>` : ''}</div>`;
     return `<div class="in pad">${DUYET.loi ? `<div class="card ann">${esc(DUYET.loi)}</div>` : ''}
       <div class="row"><h2>Chờ duyệt (${cho.length})</h2><button class="mini" data-a="dtTai">↻ Tải lại</button></div>
       <div class="list">${cho.map(the).join('') || `<div class="card mut">${DUYET.tai ? 'Đang tải…' : 'Không có ai đang chờ duyệt.'}</div>`}</div>
@@ -170,6 +233,15 @@
       if (error) { toast(loiVi(error)); return; }
       toast(b.dataset.k === 'hoat_dong' ? 'Đã duyệt · ' + VT[vt] : 'Đã cập nhật');
       DUYET.ds = null; render();
+    },
+    dtReset: async (id) => {
+      const { error } = await sb.rpc('reset_thiet_bi', { p_id: id });
+      if (error) { toast(loiVi(error)); return; }
+      toast('Đã reset, người này đăng nhập được trên máy mới'); DUYET.ds = null; render();
+    },
+    dtMoKhoa: async (gmail) => {
+      const { error } = await sb.rpc('mo_khoa_dang_nhap', { p_gmail: gmail });
+      toast(error ? loiVi(error) : 'Đã mở khóa nhập mã cho ' + gmail);
     }
   });
 
@@ -321,7 +393,9 @@
   const vLoc = V.loc;
   V.loc = () => vLoc().replace('<div class="in pad">', `<div class="in pad"><button class="card dlgo" data-a="go" data-id="dtk"><b>🏠 Lọc nhà thật từ Đại Thế Kỷ</b><span class="mut sm">Kho ĐTK cập nhật mỗi 10 phút, AI hiểu câu nói của khách</span></button>`);
 
-  /* Kết nối hệ thống: thêm tài khoản đang đăng nhập */
+  /* Kết nối hệ thống: thêm tài khoản đang đăng nhập + nút đăng xuất */
+  const vKn = V.ketnoi;
+  V.ketnoi = () => vKn() + (sb && LIVE.me ? `<div class="in pad"><div class="card"><div class="row"><div><b>${esc(LIVE.me.ho_ten || LIVE.me.gmail)}</b><div class="mut sm">${esc(LIVE.me.gmail)} · ${esc(VT[LIVE.me.vai_tro] || '')} · ${esc(tenMay())}</div></div><button class="btn g" data-a="tkOut">Đăng xuất</button></div><p class="mut sm">Đăng xuất để nhường tài khoản cho máy khác (mỗi tài khoản chỉ 1 thiết bị).</p></div></div>` : '');
   if (window.SODO) {
     const st = window.SODO.status;
     window.SODO.status = () => [...st(), ['Tài khoản Sổ Đỏ', !!(LIVE.me && LIVE.me.trang_thai === 'hoat_dong'), LIVE.me ? (LIVE.me.ho_ten || LIVE.me.gmail) + ' · ' + (VT[LIVE.me.vai_tro] || TT[LIVE.me.trang_thai]) : 'Chưa đăng nhập']];
