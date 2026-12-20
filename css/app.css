@@ -272,3 +272,13 @@ body.khoa{overflow:hidden}
 .dlnk img,.dlav{width:72px;height:72px;border-radius:12px;object-fit:cover;flex-shrink:0;display:grid;place-items:center;background:#7f7f7f26;font-size:30px}
 .dlnk .sm{margin-top:3px}.dlnk a{color:light-dark(#2A6FC9,#6aa8ff);font-weight:700}
 .btn.dlzalo{background:#0068FF;box-shadow:0 4px 12px #0068ff40}
+/* Bản đồ thật Vùng Trung Tâm */
+.bdwrap{overflow-x:auto;border-radius:16px;background:radial-gradient(circle at 50% 40%,#2a1a1d,#0f0a0b);padding:6px;-webkit-overflow-scrolling:touch}
+.bdwrap.to .bdmap{width:200%;max-width:none}
+.map.bdmap path{stroke:#0b0708;stroke-width:1.1;fill-opacity:.42;transition:fill-opacity .15s}
+.map.bdmap g.on path{fill-opacity:.95;stroke:var(--gold);stroke-width:2}
+.map.bdmap g:focus-visible path{stroke:var(--gold);stroke-width:2.4}
+.map.bdmap text{font:700 8.4px 'Be Vietnam Pro',sans-serif;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.75);stroke-width:2px;stroke-linejoin:round}
+.map.bdmap text.c{font-weight:500;font-size:7px;fill:#ffe9a8}
+.bdli{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;color:inherit;font:inherit;cursor:pointer}
+.bdli b{font-size:1.05em;color:var(--gold)}

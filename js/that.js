@@ -720,6 +720,88 @@
     }
   });
 
+  /* Bản đồ khu vực Vùng Trung Tâm (Di 20/12/2026): vẽ lại đúng các vùng khoanh trên bản đồ Google
+     "ĐỊA GIỚI VÙNG TRUNG TÂM" (mid=1F4wSGzJdhShsNx46YT49A43ShlwBuHs). Số căn lấy thật từ kho ĐTK của Sổ Đỏ.
+     Mỗi vùng: [mã, tên, nhóm, mã quận cũ ĐTK, phường cũ ('*' = cả quận), mô tả, path SVG, x nhãn, y nhãn] */
+  const BD_W = 400, BD_H = 255;
+  const BD_PX = [["dienhong", "Diên Hồng", "q10", "771", ["5", "6", "7", "8", "14"], "P5, 6, 7, 8, 14 Quận 10 cũ", "M128,104 107.8,125.9 134.5,222.9 172.2,216.1 162.3,176.6 144.7,132.5 134.8,122.6Z", 139, 170], ["vuonlai", "Vườn Lài", "q10", "771", ["1", "2", "3", "4", "9", "10", "11"], "P1, 2, 3, 4, 9, 10, 11 Quận 10 cũ", "M232.4,126 223.1,140.2 162.3,176.6 172.2,216.1 198.7,210.5 233,188.3 198.8,176.7 205.2,167 213.2,157.7 239.6,135.1 234.7,127.7Z", 196, 181], ["saigon", "Sài Gòn", "q1", "760", ["ben nghe", "da kao", "sai gon"], "Bến Nghé, Đa Kao Quận 1 cũ", "M304.6,91.1 315.3,100.2 300,116.9 307.4,123.8 320.2,135.7 325.9,149.1 336.2,173.3 337.5,176.1 348.3,170.3 357.1,166.9 357.1,150.8 360.1,128.9 364.4,114.8 370.7,104.2 377.5,95.7 388.5,87.2 394,83.8 388.1,78.8 376.1,75.4 367.7,78.8 361,68.2 358.2,61 354.6,56.7 348.3,54.6 340.2,53.2Z", 342, 108], ["benthanh", "Bến Thành", "q1", "760", ["ben thanh", "pham ngu lao", "nguyen thai binh"], "Bến Thành, Phạm Ngũ Lão, Nguyễn Thái Bình Quận 1 cũ", "M300,116.9 248.8,172.8 273.4,184.5 278.6,191.8 279.1,193.7 279.5,194.3 287.6,190.9 288.9,190.4 302.3,174.8 315,196.8 316.1,197.7 329.3,186.4 337.5,176.1 320.2,135.7Z", 298, 161], ["cauonglanh", "Cầu Ông Lãnh", "q1", "760", ["cau ong lanh", "co giang", "nguyen cu trinh", "cau kho"], "Cầu Ông Lãnh, Cô Giang, Nguyễn Cư Trinh, Cầu Kho Quận 1 cũ", "M248.8,172.8 233,188.3 242.7,206.9 242.9,210.5 246.8,216.7 255.7,239 256,240.8 260.4,245.9 273.7,232.7 283.4,224.7 293.8,217 305.9,206.9 315,196.8 302.3,174.8 288.9,190.4 279.2,195 278.6,191.8 273.4,184.5Z", 271, 204], ["banco", "Bàn Cờ", "q3", "770", ["1", "2", "3", "4", "5"], "P1, 2, 3, 4, 5 Quận 3 cũ", "M244.3,131.8 214.2,157.8 205.5,167.8 198.8,176.7 233.3,188.3 272.6,147 249.8,134.4Z", 236, 161], ["xuanhoa", "Xuân Hoà", "q3", "770", ["vo thi sau", "6", "7", "8"], "Võ Thị Sáu (P6, 7, 8) Quận 3 cũ", "M233.9,126.8 239.6,135.1 244.3,131.8 272.6,147 315.3,100.2 259,53.6 256.8,55.9 243.2,54.2 234.9,62.5 236.6,69.9 245.9,73.3 246.2,79.4 236.2,87.6 248.1,92.9 233.4,124.3Z", 268, 101], ["nhieuloc", "Nhiêu Lộc", "q3", "770", ["9", "10", "11"], "P9, 10, 11 Quận 3 cũ (một phần)", "M236.2,87.6 234.1,88.9 229.2,95.3 219.3,96.3 197.9,83.4 171.8,74.3 158.5,68 157.7,67.9 154.9,65.5 152.4,63.9 151.6,63.9 151,64 151.7,65.7 152,66.3 153.2,71.4 149.3,80.4 232.4,126 248.1,92.9Z", 206, 94], ["tanhoa", "Tân Hoà", "tb", "766", ["1", "2", "3"], "P1, 2, 3 Tân Bình cũ", "M131.1,70 129.4,72.9 129.1,73.3 127.6,75.3 126.8,75.4 126,76.2 112.5,91.4 111.8,91 111.7,88.8 99.1,92.4 97.4,87.2 89.8,63.1 78.6,103.7 76.4,129.6 68.1,140.8 89.5,170.6 94.7,136.1 106.8,123.3 107.8,125.9 128,104 148.9,80.6 149.4,79.9Z", 101, 110], ["bayhien", "Bảy Hiền", "tb", "766", ["10", "11", "12"], "P10, 11 và một phần P12 Tân Bình cũ", "M93.4,49.6 57.5,30.2 42.7,69.9 45.4,81 36.6,83.9 45.1,106.4 68.1,140.8 76.4,129.6 78.7,102.8 87,71.5Z", 65, 81], ["tanbinh", "Tân Bình", "tb", "766", ["13", "14"], "P13, 14 Tân Bình cũ (một phần)", "M12.2,6 21.1,40.3 36.2,84.3 45,81.4 42.3,70.3 56.4,31.1Z", 31, 48], ["tansonnhat", "Tân Sơn Nhất", "tb", "766", ["5", "7"], "P5, 7 Tân Bình cũ (một phần)", "M100.8,44.6 93.2,50.3 89.8,63.1 99.1,92.4 111.7,88.8 111.6,91 112.5,91.4 126.8,75.4 127.6,75.3 129.4,72.9 131.1,70 149.4,79.9 153,71 151,64 152.4,63.9 154.9,65.5 157.7,67.9 158.7,68 158.5,63.3 147.9,59.3 141.3,57.8 123.3,49.5 118.4,50.1Z", 117, 67], ["minhphung", "Minh Phụng", "q11", "772", ["1", "7", "16"], "P1, 7, 16 Quận 11 cũ", "M6,226.6 14.5,236.9 17,239.7 17.8,241.9 39,244.4 59.9,246.3 76.5,247.7 81.6,248.4 83.7,233.5 135.1,223.1 126.8,195.9 73.9,225.3 36.8,222.6 36.6,220.1 14.6,222.6Z", 61, 231], ["binhthoi", "Bình Thới", "q11", "772", ["8", "10"], "P8, 10 Quận 11 cũ (một phần)", "M36.8,220.2 36.8,222.6 73.9,225.3 82.5,220.4 83.7,209.6 84.2,206.4 84,201.9 71.5,195.1 64.8,190.9 60.6,188 42.1,181.7 40.3,181.4 38.5,214Z", 59, 207], ["phutho", "Phú Thọ", "q11", "772", ["11", "15"], "P11, 15 Quận 11 cũ", "M60.6,188 64.8,190.9 72.4,195.6 84,201.9 82.5,220.4 126.8,195.9 106.8,123.3 94.7,136.1 89.5,170.6 88.5,169.6Z", 91, 178], ["hoabinh", "Hoà Bình", "q11", "772", ["5", "14"], "P14 và một phần P5 Quận 11 cũ", "M68.1,140.8 52.8,165.1 40.3,181.4 42.1,181.7 60.6,188 88.5,169.6Z", 65, 164], ["q5", "Quận 5", "q5", "774", "*", "Dải phía bắc Quận 5 cũ (tạm lấy cả quận)", "M81.8,247.2 81.8,248.1 86.2,248.5 96.4,246.8 107.8,245 118.3,243.8 149.3,237.7 170.9,228.7 198.9,210.2 172.3,215.8 135.3,222.8 83.8,233.1Z", 132, 235], ["hoahung", "Hoà Hưng", "q10", "771", ["12", "13", "15"], "P12, 13, 15 Quận 10 cũ", "M149.3,80.4 148.1,79.8 149.2,80.4Z M149.2,80.4 128,104 134.8,122.6 144.7,132.5 162.3,176.6 223.1,140.2 232.4,126Z", 175, 127], ["tandinh", "Tân Định", "q1", "760", ["tan dinh"], "Tân Định Quận 1 cũ", "M340.2,53.2 322.8,49.5 308.6,48.9 301,49.8 297,48.3 296.2,43 281.5,39.4 266.9,41.1 263.5,43.2 257.6,36.8 256.1,32.2 253.4,33.4 254.6,42.3 260.2,48.6 259.1,52.7 304.6,91.1Z", 296, 60]];
+  const BD_NHOM = { q1: ['Quận 1 cũ', '#c2185b'], q3: ['Quận 3 cũ', '#689f38'], q5: ['Quận 5 cũ', '#9c27b0'], q10: ['Quận 10 cũ', '#e6b800'], q11: ['Quận 11 cũ', '#1e88e5'], tb: ['Tân Bình cũ', '#f57c00'] };
+  const BD = (window.SODO_BD = { so: null, tai: false, loi: '', luc: 0, chon: 'tandinh', to: false, kv: {} });
+  const gonPh = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/^(phuong|p\.?)\s*/, '').replace(/^0+(?=\d)/, '').trim();
+  async function taiBd(ep) {
+    if (BD.tai || (!ep && BD.so && Date.now() - BD.luc < 60000)) return;
+    BD.tai = true;
+    try {
+      const [r, k] = await Promise.all([sb.rpc('ban_do_vung'), sb.from('vung_du_lieu').select('ma,du_lieu').eq('loai', 'kv')]);
+      if (r.error) throw r.error;
+      BD.so = r.data || []; BD.loi = ''; BD.luc = Date.now();
+      if (!k.error) { BD.kv = {}; for (const x of k.data || []) BD.kv[x.ma] = (x.du_lieu || {}).phong || ''; }
+    } catch (e) { BD.loi = loiVi(e); }
+    BD.tai = false;
+    if (APP.S.view === 'bd') veLai();
+  }
+  /* mã phường ĐTK của 1 vùng (cần bộ tuỳ chọn ĐTK để đổi tên phường → mã) */
+  function bdWard(px) {
+    if (px[4] === '*') return null;
+    const q = dsQuan().find((x) => x.id === px[3]); if (!q) return [];
+    return q.phuong.filter((w) => px[4].includes(gonPh(w.name))).map((w) => String(w.id));
+  }
+  function bdSo(px) {
+    const o = { so: 0, giam: 0, min: 0, max: 0 }; if (!BD.so) return o;
+    const wd = bdWard(px);
+    for (const r of BD.so) {
+      if (String(r.quan) !== px[3]) continue;
+      if (wd && !wd.includes(String(r.phuong))) continue;
+      o.so += +r.so; o.giam += +r.giam;
+      if (+r.gia_min > 0 && (!o.min || +r.gia_min < o.min)) o.min = +r.gia_min;
+      if (+r.gia_max > o.max) o.max = +r.gia_max;
+    }
+    return o;
+  }
+  const tyBd = (tr) => (+(tr / 1000).toFixed(tr >= 100000 ? 0 : 1)).toLocaleString('vi-VN');
+  function vBd() {
+    taiBd(); taiTc();
+    const ql = QL.includes(LIVE.me && LIVE.me.vai_tro), dang = !BD.so;
+    const S0 = {}; for (const px of BD_PX) S0[px[0]] = bdSo(px);
+    const px = BD_PX.find((x) => x[0] === BD.chon) || BD_PX[0], s = S0[px[0]], nh = BD_NHOM[px[2]];
+    const tong = (BD.so || []).reduce((a, r) => a + +r.so, 0);
+    const svg = `<svg class="map bdmap" viewBox="0 0 ${BD_W} ${BD_H}" role="img" aria-label="Bản đồ khu vực Vùng Trung Tâm">${BD_PX.map((p) => `<g data-a="bdChon" data-id="${p[0]}" role="button" tabindex="0" aria-label="Phường ${esc(p[1])}"${p[0] === px[0] ? ' class="on"' : ''}><path d="${p[6]}" style="fill:${BD_NHOM[p[2]][1]}"/></g>`).join('')}${BD_PX.map((p) => `<text x="${p[7]}" y="${p[8] - 2.5}">${esc(p[1])}</text><text x="${p[7]}" y="${p[8] + 7.5}" class="c">${dang ? '…' : S0[p[0]].so + ' căn'}</text>`).join('')}</svg>`;
+    const phong = BD.kv[px[0]] || '';
+    const chonPh = ql ? `<div class="row g8 mt"><select id="bdPh" aria-label="Phòng phụ trách"><option value="">— Chưa giao phòng —</option>${APP.PH.map((p) => `<option${p.p === phong ? ' selected' : ''}>${esc(p.p)}</option>`).join('')}</select><button class="mini" data-a="bdGiao" data-id="${px[0]}">Giao phòng</button></div>${APP.PH.length ? '' : '<p class="mut sm">Chưa có phòng nào. Thêm phòng ở Quản lý vận hành → Danh sách phòng của Vùng.</p>'}` : '';
+    const nhom = Object.keys(BD_NHOM).map((g) => { const ds = BD_PX.filter((p) => p[2] === g); return `<div class="card"><div class="row"><b><i class="lg" style="background:${BD_NHOM[g][1]}"></i>${BD_NHOM[g][0]}</b><span class="mut sm">${dang ? '…' : ds.reduce((a, p) => a + S0[p[0]].so, 0) + ' căn'}</span></div>${ds.map((p) => `<button class="bdli" data-a="bdChon" data-id="${p[0]}"><span>Phường ${esc(p[1])}<br><small class="mut">${esc(p[5])}${BD.kv[p[0]] ? ' · Phòng ' + esc(BD.kv[p[0]]) : ''}</small></span><b>${dang ? '…' : S0[p[0]].so}</b></button>`).join('')}</div>`; }).join('');
+    return `<div class="in pad">
+ <div class="bdwrap${BD.to ? ' to' : ''}">${svg}</div>
+ <div class="row sm mt" style="flex-wrap:wrap;gap:6px 14px;justify-content:flex-start">${Object.values(BD_NHOM).map((g) => `<span><i class="lg" style="background:${g[1]}"></i>${g[0]}</span>`).join('')}</div>
+ <div class="row g8 mt" style="flex-wrap:wrap"><button class="mini" data-a="bdTo">${BD.to ? '🔍 Thu nhỏ bản đồ' : '🔍 Phóng to bản đồ'}</button><button class="mini" data-a="bdMoi">↻ Cập nhật số căn</button><span class="mut sm">${BD.tai ? 'Đang tải…' : BD.loi ? '⚠️ ' + esc(BD.loi) : 'Toàn Vùng: <b>' + tong.toLocaleString('vi-VN') + '</b> căn trong kho'}</span></div>
+ <div class="card ann mt" id="bdCard" style="border-left-color:${nh[1]}"><div class="row"><h3>Phường ${esc(px[1])}</h3><span class="tag" style="background:${nh[1]};color:#fff">${nh[0]}</span></div><p class="mut sm">${esc(px[5])}</p>
+ <p>Phòng phụ trách: <b>${phong ? esc(phong) : 'Chưa giao'}</b></p>${chonPh}
+ <div class="row mt"><span>Căn trong kho: <b>${dang ? '…' : s.so}</b></span><span>Đang giảm chào: <b>${dang ? '…' : s.giam}</b></span></div>
+ <p>Giá từ <b>${s.so && s.min ? tyBd(s.min) : 0}</b> – <b>${s.so ? tyBd(s.max) : 0} tỷ</b></p>
+ <div class="row g8"><button class="btn" data-a="bdXem" data-id="${px[0]}">Xem nhà ${esc(px[1])}</button></div></div>
+ <h2>Các phường trong Vùng</h2><div class="list">${nhom}</div>
+ <p class="mut sm mt">Vẽ theo bản đồ “Địa giới Vùng Trung Tâm” trên Google Maps. Số căn lấy thật từ kho Đại Thế Kỷ của Sổ Đỏ (nhà đăng từ 01/01/2026, đang còn hiện). Giảm chào = căn hạ giá trong 30 ngày qua. Kho ĐTK vẫn ghi theo phường cũ nên phường “một phần” được tính trọn các phường cũ của nó.</p></div>`;
+  }
+  const vBdCu = V.bd;
+  V.bd = () => banThat() ? vBd() : vBdCu();
+  Object.assign(ACT, {
+    bdChon: (k) => { BD.chon = k; render(); const c = document.getElementById('bdCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); },
+    bdTo: () => { BD.to = !BD.to; render(); },
+    bdMoi: () => { taiBd(true); render(); },
+    bdGiao: async (k) => {
+      if (!QL.includes(LIVE.me && LIVE.me.vai_tro)) return toast('Chỉ quản lý mới giao phòng được');
+      const el = document.getElementById('bdPh'), p = el ? el.value : '';
+      const { error } = p ? await sb.from('vung_du_lieu').upsert({ loai: 'kv', ma: k, du_lieu: { phong: p } }, { onConflict: 'loai,ma' }) : await sb.from('vung_du_lieu').delete().eq('loai', 'kv').eq('ma', k);
+      if (error) return toast('Chưa lưu được: ' + loiVi(error));
+      BD.kv[k] = p; render(); toast(p ? 'Đã giao phường cho phòng ' + p : 'Đã bỏ phòng phụ trách');
+    },
+    bdXem: (k) => {
+      const px = BD_PX.find((x) => x[0] === k); if (!px) return;
+      const wd = bdWard(px);
+      DL.f = fMoi(); DL.f.d1 = px[3]; DL.f.dm = []; DL.f.wd = wd && wd.length ? wd : [];
+      ACT.go('loc'); timDtk(false);
+    }
+  });
+
   /* Kết nối hệ thống: thêm tài khoản đang đăng nhập + nút đăng xuất */
   const vKn = V.ketnoi;
   V.ketnoi = () => vKn() + (sb && LIVE.me ? `<div class="in pad"><div class="card"><div class="row"><div><b>${esc(LIVE.me.ho_ten || LIVE.me.gmail)}</b><div class="mut sm">${esc(LIVE.me.gmail)} · ${esc(VT[LIVE.me.vai_tro] || '')} · ${esc(tenMay())}</div></div><button class="btn g" data-a="tkOut">Đăng xuất</button></div><p class="mut sm">Đăng xuất để nhường tài khoản cho máy khác (mỗi tài khoản chỉ 1 thiết bị).</p></div></div>` : '');
