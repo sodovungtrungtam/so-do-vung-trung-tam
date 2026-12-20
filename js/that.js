@@ -617,7 +617,7 @@
   /* ---------- Khởi động ---------- */
   if (!sb) return;
   /* Máy đã lưu phiên đăng nhập thì chỉ hiện "Đang mở app…" trong lúc kiểm tra, không hiện nhầm trang đăng nhập */
-  try { LIVE.dangMo = Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k)); } catch (e) {}
+  try { LIVE.dangMo = Object.keys(localStorage).some((k) => k === 'sodo-vtt-phien' || /^sb-.*-auth-token$/.test(k)); } catch (e) {}
   veAuth();
   (async () => {
     try { const m = await taiToi(); LIVE.dangMo = false; vaoApp(m); } catch (e) { LIVE.dangMo = false; LIVE.loi = loiVi(e); veAuth(); }
