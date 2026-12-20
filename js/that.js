@@ -249,9 +249,10 @@
   /* ---------- Lọc nhà Đại Thế Kỷ (trạm dtk-tim-nha) ---------- */
   /* Bộ lọc mang y chang app Hoa Vinh City (v30 → v215): ô tìm thông minh + gợi ý, Phân khúc, nhiều Quận,
      Quận → Phường, Diện tích, Đặc điểm, Hướng, Nhãn, thanh giá kéo 2 đầu, Xoá lọc / Tìm kiếm. */
-  const DL_GIA = (() => { const a = []; for (let i = 0; i <= 200; i++) a.push(i / 10); for (let v = 25; v <= 500; v += 5) a.push(v); a.push(10000); return a; })();
-  const DLI0 = DL_GIA.indexOf(3), DLI1 = DL_GIA.indexOf(20);
-  const DL_PHAM_VI = 'Kho Sổ Đỏ chỉ có căn 3–20 tỷ · không có Quận 4, 5, 7, 8, Nhà Bè, Bình Chánh';
+  /* Giá 0 – 10.000 tỷ (Di 20/12/2026): dưới 20 tỷ bước 0,1 tỷ, từ 20 tỷ trở lên bước 5 tỷ */
+  const DL_GIA = (() => { const a = []; for (let i = 0; i <= 200; i++) a.push(i / 10); for (let v = 25; v <= 10000; v += 5) a.push(v); return a; })();
+  const DLI0 = 0, DLI1 = DL_GIA.length - 1;
+  const DL_PHAM_VI = 'Kho Sổ Đỏ lấy nhà ĐTK đăng từ 01/01/2026 · giá 0 – 10.000 tỷ';
   const DL_HUONG = [['dong', 'Đông'], ['tay', 'Tây'], ['nam', 'Nam'], ['bac', 'Bắc'], ['dong bac', 'Đông Bắc'], ['dong nam', 'Đông Nam'], ['tay bac', 'Tây Bắc'], ['tay nam', 'Tây Nam']].map(([id, name]) => ({ id, name }));
   const fMoi = () => ({ kw: '', seg: '', dm: [], d1: '', wd: [], area: '', attr: '', hg: [], label: '', pi0: DLI0, pi1: DLI1, sort: '' });
   const DL = (window.SODO_DTK = { mo: true, f: fMoi(), tc: null, tcLoi: '', list: [], total: null, hieu: '', next: 0, het: true, tai: false, loi: '', tim: false, ct: null, size: 20 });
@@ -276,7 +277,7 @@
   const dsQuan = () => { const T = (DL.tc && DL.tc.tinh) || [], nhieu = T.length > 1, o = []; for (const t of T) for (const q of t.quan || []) o.push({ id: String(q.id), name: q.name + (nhieu ? ' · ' + String(t.name).replace(/^TP\s*/, '') : ''), tinh: t.id, phuong: q.phuong || [] }); return o; };
   const tenQuan = (id) => ((dsQuan().find((q) => q.id === String(id)) || {}).name || '').split(' · ')[0];
   const tcTen = (kind, v) => { const o = ((DL.tc || {})[kind] || []).find((x) => String(x.value) === String(v)); return o ? o.title : ''; };
-  const giaTxt = (i) => { const v = DL_GIA[i]; return v >= 10000 ? 'trên 500 tỷ' : (+v.toFixed(1)).toLocaleString('vi-VN') + ' tỷ'; };
+  const giaTxt = (i) => (+DL_GIA[i].toFixed(1)).toLocaleString('vi-VN') + ' tỷ';
   const giaIdx = (ty) => { let b = 0; DL_GIA.forEach((v, i) => { if (Math.abs(v - ty) < Math.abs(DL_GIA[b] - ty)) b = i; }); return b; };
   const sortI = (f, tc) => { const L = (tc && tc.sort) || []; if (f.sort !== '' && f.sort != null && L[+f.sort]) return +f.sort; const i = L.findIndex((o) => o.field === 'created' && String(o.value).toLowerCase() === 'desc'); return i >= 0 ? i : 0; };
   const ngayDang = (it) => it.created || it.created_at || it.createdAt || it.published || it.modified || '';

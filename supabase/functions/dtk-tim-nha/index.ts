@@ -495,8 +495,8 @@ function khucTieuDe(title) {
   }
   return L;
 }
-var GIA_MIN = 3e3;
-var GIA_MAX = 2e4;
+var GIA_MIN = 0; // Di 20/12/2026: 0 – 10.000 tỷ
+var GIA_MAX = 1e7;
 var QUAN_BO = new Set(["773", "774", "778", "776", "786", "785"]);
 var QUAN_BO_TXT = "Quận 4, 5, 7, 8, Nhà Bè, Bình Chánh";
 var RE_QUAN_BO = /(quan|q\.?)\s*0?[4578](?![\d.,])|nha be|binh chanh/;
@@ -505,6 +505,8 @@ function hopLeKho(it) {
   suaGia(it);
   const g = Number(it.price?.absolute ?? (Number(it.price?.value) || 0) * 1e3);
   if (!(g >= GIA_MIN && g <= GIA_MAX)) return false;
+  const tao = Number(it.created);
+  if (tao && tao < MOC_LAY_NHA) return false;
   const q = it.location?.district != null ? String(it.location.district) : "";
   if (QUAN_BO.has(q)) return false;
   if (
@@ -2195,7 +2197,7 @@ function gonTuyChon(tc) {
       gia_tu: GIA_MIN,
       gia_den: GIA_MAX,
       quan_bo: [...QUAN_BO],
-      ghi_chu: "Kho Sổ Đỏ chỉ có căn 3–20 tỷ, không có " + QUAN_BO_TXT,
+      ghi_chu: "Kho Sổ Đỏ lấy nhà ĐTK đăng từ 01/01/2026 · giá 0 – 10.000 tỷ · không có " + QUAN_BO_TXT,
     },
     tinh: (tc.tinh || []).map((t) => ({
       ...t,
@@ -2976,7 +2978,7 @@ var SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || khoaMoi("SUPABASE_SECRET_
 var quanTri = SRK
   ? createClient(SUPABASE_URL, SRK, { auth: { persistSession: false } })
   : null;
-var MOC_2025 = 1735664400;
+var MOC_LAY_NHA = 1767200400; // 00:00 01/01/2026 giờ VN (Di 20/12/2026: lấy nhà từ đầu năm 2026)
 var TRANG_KHO = 200;
 var CACH_KHO_MS = 1200;
 var NGAN_SACH_MS = 11e4;
@@ -3099,7 +3101,7 @@ async function quetKho(o) {
     luu += await luuTrang(
       o.field === "created"
         ? giu
-        : ds.filter((it) => Number(it.created) >= MOC_2025),
+        : ds.filter((it) => Number(it.created) >= MOC_LAY_NHA),
     );
     off += ds.length;
     trang++;
@@ -3187,7 +3189,7 @@ async function dongBo() {
       kq = await quetKho({
         field: "created",
         tu: st.lan_dau_off || 0,
-        moc: MOC_2025,
+        moc: MOC_LAY_NHA,
         soTrang: 999,
         batDau,
       });
@@ -3227,7 +3229,7 @@ async function dongBo() {
       kq = await quetKho({
         field: "created",
         tu: st.ra_soat_off || 0,
-        moc: MOC_2025,
+        moc: MOC_LAY_NHA,
         soTrang: 999,
         batDau,
       });
@@ -3325,6 +3327,7 @@ async function layTuKho(o) {
       .from("dtk_tin")
       .select("du_lieu")
       .eq("an", false)
+      .gte("created", MOC_LAY_NHA)
       .gte("gia", Math.max(GIA_MIN, o.gTu))
       .lte("gia", Math.min(GIA_MAX, o.gDen));
     const qn = sach(o.dsQuan).filter((x) => !QUAN_BO.has(x)),
@@ -3363,6 +3366,7 @@ async function demKho(kw, sorts, offset, size) {
     .from("dtk_tin")
     .select("du_lieu", { count: "estimated" })
     .eq("an", false)
+    .gte("created", MOC_LAY_NHA)
     .gte("gia", GIA_MIN)
     .lte("gia", GIA_MAX)
     .or(`quan.is.null,quan.not.in.(${[...QUAN_BO].join(",")})`);
