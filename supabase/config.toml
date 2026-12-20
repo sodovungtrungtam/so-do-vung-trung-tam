@@ -1,0 +1,8 @@
+# Cấu hình Supabase cho Sổ Đỏ Vùng Trung Tâm.
+# Khi đẩy lên nhánh main, Supabase (đã nối GitHub) tự chạy migrations và cài các trạm dưới đây.
+project_id = "fjmpqingpneansfdgixk"
+
+[functions.dtk-tim-nha]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/dtk-tim-nha/index.ts"

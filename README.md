@@ -38,3 +38,10 @@ Khi chưa nối, app vẫn chạy bình thường bằng dữ liệu mẫu, và 
 
 Settings › Pages › Source: *Deploy from a branch* › Branch `main` / `(root)` › Save.
 Vài phút sau web chạy ở https://sodovungtrungtam.github.io/so-do-vung-trung-tam/.
+
+## Bản thật (mang từ app Hoa Vinh City)
+
+- **Đăng nhập Gmail** (mã 6 số) · người đầu tiên đăng nhập tự thành *Trợ lý vùng*, người sau chờ duyệt ở mục **Duyệt tài khoản**.
+- **Lọc nhà Đại Thế Kỷ** qua trạm `dtk-tim-nha` (robot kéo kho ĐTK mỗi 10 phút, AI Gemini + Groq hiểu câu nói của khách).
+- Mã nguồn Supabase nằm trong `supabase/` · Supabase đã nối GitHub nên đẩy lên `main` là tự cài migrations + trạm.
+- Secrets cần dán trong Supabase › Edge Functions › Secrets (của dự án Sổ Đỏ): `DTK_USERNAME`, `DTK_PASSWORD`, `GEMINI_API_KEY`, `GROQ_API_KEY`.

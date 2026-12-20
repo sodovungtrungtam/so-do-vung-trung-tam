@@ -182,3 +182,25 @@ body{background-image:radial-gradient(60% 40% at 100% 0,#e0a8001a,transparent 70
 #toast.on{opacity:1;transform:translate(-50%,0)}
 /* Trạng thái kết nối (mới) */
 .conn{display:grid;gap:8px}.conn .row{padding:8px 0;border-top:1px solid var(--line)}.conn .row:first-child{border-top:0}
+/* ===== Bản thật: đăng nhập Gmail + Lọc nhà Đại Thế Kỷ ===== */
+body.khoa{overflow:hidden}
+#auth{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,#b30d29,#5c0714);overflow:auto}
+#auth[hidden]{display:none}
+.acard{width:min(420px,100%);background:var(--pan);color:var(--ink);border-radius:22px;padding:22px;box-shadow:0 10px 40px #0005}
+.acard h2{margin:6px 0 6px}.acard .lk2{display:block;margin-left:auto;margin-right:auto}
+.alogo{font-family:Oswald,Impact,sans-serif;font-weight:700;letter-spacing:.06em;color:var(--red);font-size:15px}
+.aloi{color:var(--red);font-weight:600;font-size:14px;margin:4px 0 10px}
+.mt{margin-top:12px}
+.dlgo{display:grid;gap:2px;margin-bottom:12px;border-left:5px solid var(--red);cursor:pointer}
+.dli{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:start}
+.dli>div:only-child{grid-column:1/-1}
+.dlimg{padding:0;border:0;background:none;border-radius:12px;overflow:hidden;aspect-ratio:1;cursor:pointer}
+.dlimg img{width:100%;height:100%;object-fit:cover;display:block}
+.dlt{display:block;text-align:left;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:15px;line-height:1.35;cursor:pointer}
+.dlso{font-size:24px;color:var(--ok)}
+.dlsheet{position:fixed;inset:0;z-index:80;background:#0008;display:grid;align-items:end;justify-items:center}
+.dlbox{width:min(640px,100%);max-height:92vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:18px 16px 28px}
+.dlgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.dlgal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+.dlbai{white-space:normal;line-height:1.55;font-size:15px}
+@media (max-width:420px){.dli{grid-template-columns:92px 1fr}}
