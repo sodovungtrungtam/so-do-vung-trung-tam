@@ -282,3 +282,30 @@ body.khoa{overflow:hidden}
 .map.bdmap text.c{font-weight:500;font-size:7px;fill:#ffe9a8}
 .bdli{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;color:inherit;font:inherit;cursor:pointer}
 .bdli b{font-size:1.05em;color:var(--gold)}
+/* Giỏ hàng · Nhà giảm chào (giống Hoa Vinh) · Bảng vàng · Bảng xếp hạng */
+.dlgio{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:light-dark(#e8f6ee,#163626);color:var(--ok);font-weight:800;font-size:14px;text-align:center;padding:0 10px}
+.pkchip{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pkchip button{border:none;border-radius:999px;background:#F3C24B;color:#6E1212;font-weight:800;font-size:12.5px;min-height:32px;padding:0 12px;cursor:pointer}
+.gioq button{background:var(--pan);color:var(--ink);border:1px solid var(--line)}.gioq button.on{background:#F3C24B;color:#6E1212;border-color:#F3C24B}
+.card.pk72{background:linear-gradient(135deg,#8E1B1B,#5E0F0F);color:#fff;border:none}.pk72 h2{font-size:22px}
+.pk72 .dlm>summary{background:#fff;color:#1b1416;display:flex;align-items:center;justify-content:space-between;border-radius:14px;font-weight:700}.pk72 .dlm>summary small{color:#6e6265;font-weight:800}
+.pk72 .dlmb label{display:flex;gap:8px;align-items:center;padding:8px 6px;font-weight:700;cursor:pointer}.pk72 .dlmb input{width:auto}
+.pkgiain{display:flex;align-items:center;background:#fff;border-radius:14px;padding:0 10px;gap:6px}.pkgiain span{font-size:12px;font-weight:800;color:#6e6265}.pkgiain em{font-style:normal;font-weight:800;color:#6e6265;font-size:13px}.pkgiain .in{border:none;background:none;padding:0;min-height:46px;font-size:17px;font-weight:800;width:100%;min-width:0;color:#c8102e;box-shadow:none}
+.pkloi{margin-top:8px;background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;color:#FFE7A8}.pkok{margin-top:8px;background:rgba(46,139,87,.3);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:800;color:#D8F5E3}
+.pktt{display:flex;gap:12px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}.spin72{width:26px;height:26px;border-radius:50%;border:3px solid #F3C24B;border-top-color:#8E1B1B;animation:sp72 .9s linear infinite;flex:0 0 auto}@keyframes sp72{to{transform:rotate(360deg)}}
+.pk72it{padding:0;overflow:hidden}.pk72it>*:not(.pkimg){margin-left:12px;margin-right:12px}.pk72it .pkbt{margin-bottom:12px}.pkimg{display:block;position:relative;border:none;padding:0;width:100%;cursor:pointer;background:#EEE}.pkimg img{width:100%;height:180px;object-fit:cover;display:block}
+.gcb{position:absolute;left:10px;top:10px;white-space:nowrap;background:#E0453A;color:#fff;font-size:12px;font-weight:800;border-radius:6px;padding:3px 8px;box-shadow:0 2px 6px rgba(160,30,20,.4)}
+.pkgia{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}.pkgia .cu{text-decoration:line-through;color:var(--mut);font-weight:700;font-size:14px}.pkgia .mt0{color:var(--mut)}.pkgia .moi{color:var(--red);font-size:21px}
+.pkmeta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--mut);margin-top:4px}.pkghi{margin-top:6px;font-size:12.5px;background:#FFF1EE;color:#A12A1C;border-radius:10px;padding:6px 10px;font-weight:700}.pk72it .dlt{margin-top:4px}
+.gc98{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;border:1.5px dashed rgba(255,255,255,.4);color:#fff}.gc98 .grow{flex:1}
+.gc98 .grow b{font-size:14px;color:#fff}.gc98 .sub{font-size:12.5px;color:#F8E6D2;margin-top:2px}
+.gc98 button.tg{flex:none;width:52px;height:30px;border-radius:999px;border:0;background:#bbb;position:relative;cursor:pointer;padding:0;min-height:0}
+.gc98 button.tg::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.gc98 button.tg.on{background:#2E8B57}.gc98 button.tg.on::after{left:25px}
+.gc98moi{display:inline-block;background:var(--red);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;margin-left:6px;box-shadow:0 0 0 1.5px #fff}
+.bvc{position:relative;border:1.5px solid #e0a80066}.bvc.moi{box-shadow:0 0 0 2px #e0a800,0 8px 22px #e0a80033}.bvc .bvdc{font-size:16px}.bvc .price{font-size:20px}
+.bxhky{text-align:center;margin:-2px 0 6px;color:#ffe9a8;font-size:13px;font-weight:700}
+.bxhtrong{text-align:center;padding:22px 10px;color:#ffe9a8;font-weight:700}
+.bxhr{display:flex;gap:10px;align-items:center;margin-top:8px;background:#ffffff12;border:1px solid #ffffff22;border-radius:14px;padding:8px 10px}
+.bxhs{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:#ffffff22;color:#ffe9a8}
+.bxht{flex:1;min-width:0}.bxht .row{color:#fff}.bxht .bar{background:#ffffff2a;margin-top:5px}.bxht .bar b{background:linear-gradient(90deg,#ffe680,#d9a400)}.bxht small{color:#ffe9a8;opacity:.85}
+.pc small{display:block}
