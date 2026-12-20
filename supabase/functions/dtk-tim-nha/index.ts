@@ -497,9 +497,37 @@ function khucTieuDe(title) {
 }
 var GIA_MIN = 0; // Di 20/12/2026: 0 – 10.000 tỷ
 var GIA_MAX = 1e7;
-var QUAN_BO = new Set(["773", "774", "778", "776", "786", "785"]);
-var QUAN_BO_TXT = "Quận 4, 5, 7, 8, Nhà Bè, Bình Chánh";
-var RE_QUAN_BO = /(quan|q\.?)\s*0?[4578](?![\d.,])|nha be|binh chanh/;
+/* Địa giới Vùng Trung Tâm (Di 20/12/2026, bản đồ "ĐỊA GIỚI VÙNG TRUNG TÂM" trên Google My Maps).
+   Mã quận cũ của ĐTK: Q1 760, Q3 770, Q10 771, Q11 772, Q5 774, Tân Bình 766.
+   "*" = lấy cả quận; danh sách = chỉ các phường cũ trong vùng. */
+var VUNG = {
+  "760": "*", // Q1 cũ: P. Sài Gòn, Bến Thành, Cầu Ông Lãnh, Tân Định
+  "771": "*", // Q10 cũ: P. Diên Hồng, Vườn Lài, Hoà Hưng
+  "774": "*", // Q5 cũ (bản đồ khoanh 1 dải phía bắc, tạm lấy cả quận)
+  "770": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "vo thi sau"], // Q3 cũ: Bàn Cờ, Xuân Hoà, một phần Nhiêu Lộc
+  "766": ["1", "2", "3", "5", "7", "10", "11", "12", "13", "14"], // Tân Bình cũ: Tân Hoà, Bảy Hiền, Tân Bình, Tân Sơn Nhất (một phần)
+  "772": ["1", "5", "7", "8", "10", "11", "14", "15", "16"], // Q11 cũ: Minh Phụng, Bình Thới, Phú Thọ, Hoà Bình (một phần)
+};
+var QUAN_VUNG = new Set(Object.keys(VUNG));
+var QUAN_VUNG_SQL = `(${[...QUAN_VUNG].join(",")})`;
+var quanNgoaiVung = (q) => !!q && !QUAN_VUNG.has(String(q));
+var QUAN_BO_TXT = "quận ngoài Vùng Trung Tâm (chỉ có Q1, Q3, Q5, Q10, Q11, Tân Bình)";
+var RE_QUAN_VUNG = /(quan|q\.?)\s*0?(1|3|5|10|11)(?![\d.,])|tan binh/;
+var tenPhuongGon = (n) => khongDau(String(n || "")).replace(/^(phuong|p\.?)\s*/, "").replace(/^0+(?=\d)/, "").trim();
+var phuongDuocLay = (qid, ten) => { const v = VUNG[String(qid)]; return v === "*" || (Array.isArray(v) && v.includes(tenPhuongGon(ten))); };
+/* mã phường → được lấy hay không, dựng từ bộ lọc ĐTK (tuyChon) */
+var phuongVung = null, phuongVungTu = null;
+function bangPhuongVung() {
+  if (!tuyChon || !tuyChon.tinh) return null;
+  if (phuongVungTu === tuyChon) return phuongVung;
+  const m = new Map();
+  for (const t of tuyChon.tinh || []) for (const q of t.quan || []) {
+    if (!Array.isArray(VUNG[String(q.id)])) continue;
+    for (const w of q.phuong || []) m.set(String(w.id), phuongDuocLay(q.id, w.name));
+  }
+  phuongVung = m; phuongVungTu = tuyChon;
+  return m;
+}
 function hopLeKho(it) {
   if (!it) return false;
   suaGia(it);
@@ -508,10 +536,14 @@ function hopLeKho(it) {
   const tao = Number(it.created);
   if (tao && tao < MOC_LAY_NHA) return false;
   const q = it.location?.district != null ? String(it.location.district) : "";
-  if (QUAN_BO.has(q)) return false;
+  if (quanNgoaiVung(q)) return false;
+  if (q && Array.isArray(VUNG[q])) {
+    const bang = bangPhuongVung(), w = it.location?.ward != null ? String(it.location.ward) : "";
+    if (bang && w && bang.has(w) && !bang.get(w)) return false;
+  }
   if (
     !q &&
-    RE_QUAN_BO.test(
+    !RE_QUAN_VUNG.test(
       khongDau(
         String(it.title || "") + " " + String(it.location?.address || ""),
       ),
@@ -1750,7 +1782,7 @@ async function tim(b) {
   const thongMinh = coTieuChi(tm);
   if (thongMinh && !dsQuan.length) for (const q of tm.quan) dsQuan.push(q);
   const tenQ = (id) => quanTc.find((q) => q.id === id)?.name || id;
-  const quanNgoai = dsQuan.filter((q) => QUAN_BO.has(q));
+  const quanNgoai = dsQuan.filter((q) => quanNgoaiVung(q));
   const hieu =
     (thongMinh ? moTaTM(tm, tenQ) : "") +
     (quanNgoai.length
@@ -2196,12 +2228,14 @@ function gonTuyChon(tc) {
     pham_vi: {
       gia_tu: GIA_MIN,
       gia_den: GIA_MAX,
-      quan_bo: [...QUAN_BO],
-      ghi_chu: "Kho Sổ Đỏ lấy nhà ĐTK đăng từ 01/01/2026 · giá 0 – 10.000 tỷ · không có " + QUAN_BO_TXT,
+      quan_vung: [...QUAN_VUNG],
+      ghi_chu: "Kho Sổ Đỏ: nhà ĐTK đăng từ 01/01/2026 · giá 0 – 10.000 tỷ · trong Vùng Trung Tâm (Q1, Q3, Q5, Q10, Q11, Tân Bình)",
     },
     tinh: (tc.tinh || []).map((t) => ({
       ...t,
-      quan: (t.quan || []).filter((q) => !QUAN_BO.has(String(q.id))),
+      quan: (t.quan || [])
+        .filter((q) => QUAN_VUNG.has(String(q.id)))
+        .map((q) => Array.isArray(VUNG[String(q.id)]) ? { ...q, phuong: (q.phuong || []).filter((w) => phuongDuocLay(q.id, w.name)) } : q),
     })),
   };
 }
@@ -3116,12 +3150,12 @@ async function quetKho(o) {
 async function donKho(batDau) {
   if (!quanTri) return 0;
   let tong = 0;
-  const bo = `(${[...QUAN_BO].join(",")})`;
+  const bo = QUAN_VUNG_SQL;
   while (Date.now() - batDau < 4e4) {
     const { data, error } = await quanTri
       .from("dtk_tin")
       .select("id,created,published,quan,phuong,gia,dt,chu,du_lieu,thay_luc,an")
-      .or(`gia.lt.${GIA_MIN},gia.gt.${GIA_MAX},gia.is.null,quan.in.${bo}`)
+      .or(`gia.lt.${GIA_MIN},gia.gt.${GIA_MAX},gia.is.null,quan.not.in.${bo}`)
       .limit(150);
     if (error) {
       console.log("[kho] don loi", error.message);
@@ -3130,7 +3164,7 @@ async function donKho(batDau) {
     if (!data?.length) break;
     const luu = data.map((r) => ({
       ...r,
-      ly_do: QUAN_BO.has(String(r.quan ?? "")) ? "quan_bo" : "ngoai_gia",
+      ly_do: quanNgoaiVung(r.quan) ? "quan_bo" : "ngoai_gia",
       luu_luc: new Date().toISOString(),
     }));
     const { error: e1 } = await quanTri
@@ -3164,6 +3198,7 @@ async function dongBo() {
   if (khoa?.luc && Date.now() - khoa.luc < 15e4) return { bo_qua: "dang chay" };
   await ghiTT("dang_chay", { luc: Date.now() });
   try {
+    try { await docTuyChon(); } catch {} // để biết mã phường nào thuộc Vùng Trung Tâm
     const st = (await docTT("trang_thai")) || {};
     if (!st.don_xong) {
       const n = await donKho(batDau);
@@ -3330,9 +3365,10 @@ async function layTuKho(o) {
       .gte("created", MOC_LAY_NHA)
       .gte("gia", Math.max(GIA_MIN, o.gTu))
       .lte("gia", Math.min(GIA_MAX, o.gDen));
-    const qn = sach(o.dsQuan).filter((x) => !QUAN_BO.has(x)),
+    const qn = sach(o.dsQuan).filter((x) => !quanNgoaiVung(x)),
       ph = sach(o.dsPhuong);
     if (qn.length) q = q.or(`quan.in.(${qn.join(",")}),quan.is.null`);
+    else q = q.or(`quan.is.null,quan.in.${QUAN_VUNG_SQL}`);
     if (ph.length) q = q.in("phuong", ph);
     if (o.dTu != null && o.dTu > 0) q = q.gte("dt", o.dTu);
     if (o.dDen != null && o.dDen > 0) q = q.lte("dt", o.dDen);
@@ -3369,7 +3405,7 @@ async function demKho(kw, sorts, offset, size) {
     .gte("created", MOC_LAY_NHA)
     .gte("gia", GIA_MIN)
     .lte("gia", GIA_MAX)
-    .or(`quan.is.null,quan.not.in.(${[...QUAN_BO].join(",")})`);
+    .or(`quan.is.null,quan.in.${QUAN_VUNG_SQL}`);
   const k = khongDau(kw || "")
     .trim()
     .replace(/[%_,()\\]/g, " ")
@@ -3428,6 +3464,7 @@ Deno.serve(async (req) => {
     if (b.viec === "viet_lai") return await vietLai(String(b.id ?? ""), b.cu);
     if (b.viec === "anh") return await taiAnh(String(b.url ?? ""));
     if (b.viec === "ds_coc") return await dsCoc();
+    if (!tuyChon) try { await docTuyChon(); } catch {}
     return await tim(b);
   } catch (e) {
     const err = e;

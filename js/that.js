@@ -252,7 +252,7 @@
   /* Giá 0 – 10.000 tỷ (Di 20/12/2026): dưới 20 tỷ bước 0,1 tỷ, từ 20 tỷ trở lên bước 5 tỷ */
   const DL_GIA = (() => { const a = []; for (let i = 0; i <= 200; i++) a.push(i / 10); for (let v = 25; v <= 10000; v += 5) a.push(v); return a; })();
   const DLI0 = 0, DLI1 = DL_GIA.length - 1;
-  const DL_PHAM_VI = 'Kho Sổ Đỏ lấy nhà ĐTK đăng từ 01/01/2026 · giá 0 – 10.000 tỷ';
+  const DL_PHAM_VI = 'Kho Sổ Đỏ: nhà ĐTK đăng từ 01/01/2026 · giá 0 – 10.000 tỷ · trong Vùng Trung Tâm (Q1, Q3, Q5, Q10, Q11, Tân Bình)';
   const DL_HUONG = [['dong', 'Đông'], ['tay', 'Tây'], ['nam', 'Nam'], ['bac', 'Bắc'], ['dong bac', 'Đông Bắc'], ['dong nam', 'Đông Nam'], ['tay bac', 'Tây Bắc'], ['tay nam', 'Tây Nam']].map(([id, name]) => ({ id, name }));
   const fMoi = () => ({ kw: '', seg: '', dm: [], d1: '', wd: [], area: '', attr: '', hg: [], label: '', pi0: DLI0, pi1: DLI1, sort: '' });
   const DL = (window.SODO_DTK = { mo: true, f: fMoi(), tc: null, tcLoi: '', list: [], total: null, hieu: '', next: 0, het: true, tai: false, loi: '', tim: false, ct: null, size: 20 });
