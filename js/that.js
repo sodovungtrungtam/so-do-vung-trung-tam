@@ -247,7 +247,14 @@
   });
 
   /* ---------- Lọc nhà Đại Thế Kỷ (trạm dtk-tim-nha) ---------- */
-  const DL = (window.SODO_DTK = { f: { cau: '', quan: '', g0: '', g1: '', d0: '', d1: '', sort: '0' }, tc: null, tcLoi: '', list: [], total: null, hieu: '', next: 0, het: true, tai: false, loi: '', tim: false, ct: null });
+  /* Bộ lọc mang y chang app Hoa Vinh City (v30 → v215): ô tìm thông minh + gợi ý, Phân khúc, nhiều Quận,
+     Quận → Phường, Diện tích, Đặc điểm, Hướng, Nhãn, thanh giá kéo 2 đầu, Xoá lọc / Tìm kiếm. */
+  const DL_GIA = (() => { const a = []; for (let i = 0; i <= 200; i++) a.push(i / 10); for (let v = 25; v <= 500; v += 5) a.push(v); a.push(10000); return a; })();
+  const DLI0 = DL_GIA.indexOf(3), DLI1 = DL_GIA.indexOf(20);
+  const DL_PHAM_VI = 'Kho Sổ Đỏ chỉ có căn 3–20 tỷ · không có Quận 4, 5, 7, 8, Nhà Bè, Bình Chánh';
+  const DL_HUONG = [['dong', 'Đông'], ['tay', 'Tây'], ['nam', 'Nam'], ['bac', 'Bắc'], ['dong bac', 'Đông Bắc'], ['dong nam', 'Đông Nam'], ['tay bac', 'Tây Bắc'], ['tay nam', 'Tây Nam']].map(([id, name]) => ({ id, name }));
+  const fMoi = () => ({ kw: '', seg: '', dm: [], d1: '', wd: [], area: '', attr: '', hg: [], label: '', pi0: DLI0, pi1: DLI1, sort: '' });
+  const DL = (window.SODO_DTK = { mo: true, f: fMoi(), tc: null, tcLoi: '', list: [], total: null, hieu: '', next: 0, het: true, tai: false, loi: '', tim: false, ct: null, size: 20 });
 
   async function tram(body) {
     const { data: { session } } = await sb.auth.getSession();
@@ -258,16 +265,31 @@
     });
     let j = null; try { j = await r.json(); } catch (e) {}
     if (r.status === 404) throw new Error('Trạm lọc nhà ĐTK chưa được cài trên Supabase Sổ Đỏ.');
-    if (!r.ok || (j && j.loi)) throw new Error((j && j.loi) || 'Trạm ĐTK lỗi (' + r.status + ')');
+    if (!r.ok || (j && j.loi)) { const e = new Error((j && j.loi) || 'Trạm ĐTK lỗi (' + r.status + ')'); e.status = r.status; throw e; }
     return j;
   }
   const field = (v) => v == null ? '' : typeof v === 'object' ? (v.value != null ? v.value + (v.unit ? ' ' + v.unit : '') : v.name || v.title || v.text || '') : '' + v;
   const anhUrl = (im, lon) => !im ? '' : typeof im === 'string' ? im : lon ? (im.image || im.medium || im.big || im.url || im.thumb || '') : (im.thumb || im.medium || im.image || im.url || '');
   const ms = (t) => { if (t == null || t === '') return 0; if (typeof t === 'number' || /^\d+$/.test(String(t))) { const n = +t; return n < 1e12 ? n * 1000 : n; } const x = Date.parse(t); return isNaN(x) ? 0 : x; };
-  const ago = (t) => { const x = ms(t); if (!x) return ''; const p = Math.floor((Date.now() - x) / 6e4); if (p < 60) return p + ' phút trước'; if (p < 1440) return Math.floor(p / 60) + ' giờ trước'; const d = new Date(x); return d.getDate() + '/' + (d.getMonth() + 1); };
+  const ago = (t) => { const x = ms(t); if (!x) return ''; const d = new Date(x), p = (n) => String(n).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
   const giaTy = (it) => { const p = it && it.price; if (!p) return ''; const tr = typeof p === 'object' ? Number(p.absolute != null ? p.absolute : (Number(p.value) || 0) * (Number(p.unit) === 2 ? 1 : 1e3)) : Number(p); return tr > 0 ? (+(tr / 1e3).toFixed(2)).toLocaleString('vi-VN') + ' tỷ' : ''; };
-  const dsQuan = () => { const o = []; for (const t of (DL.tc && DL.tc.tinh) || []) for (const q of t.quan || []) o.push({ id: String(q.id), name: q.name, tinh: t.id }); return o; };
-  const tenQuan = (id) => (dsQuan().find((q) => q.id === String(id)) || {}).name || '';
+  const dsQuan = () => { const T = (DL.tc && DL.tc.tinh) || [], nhieu = T.length > 1, o = []; for (const t of T) for (const q of t.quan || []) o.push({ id: String(q.id), name: q.name + (nhieu ? ' · ' + String(t.name).replace(/^TP\s*/, '') : ''), tinh: t.id, phuong: q.phuong || [] }); return o; };
+  const tenQuan = (id) => ((dsQuan().find((q) => q.id === String(id)) || {}).name || '').split(' · ')[0];
+  const tcTen = (kind, v) => { const o = ((DL.tc || {})[kind] || []).find((x) => String(x.value) === String(v)); return o ? o.title : ''; };
+  const giaTxt = (i) => { const v = DL_GIA[i]; return v >= 10000 ? 'trên 500 tỷ' : (+v.toFixed(1)).toLocaleString('vi-VN') + ' tỷ'; };
+  const giaIdx = (ty) => { let b = 0; DL_GIA.forEach((v, i) => { if (Math.abs(v - ty) < Math.abs(DL_GIA[b] - ty)) b = i; }); return b; };
+  const sortI = (f, tc) => { const L = (tc && tc.sort) || []; if (f.sort !== '' && f.sort != null && L[+f.sort]) return +f.sort; const i = L.findIndex((o) => o.field === 'created' && String(o.value).toLowerCase() === 'desc'); return i >= 0 ? i : 0; };
+  const ngayDang = (it) => it.created || it.created_at || it.createdAt || it.published || it.modified || '';
+  const ttTin = (it) => String((it && it.transfer_title) || tcTen('transfer_status', it && it.transfer_status) || '').trim();
+  const ttLoai = (t) => { const k = String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase(); return /coc/.test(k) ? 'coc' : /da ban|dung|ngung|het|da chot/.test(k) ? 'xong' : 'manh'; };
+  const timGi = (f) => { const H = (f.hg || []).map((id) => (DL_HUONG.find((x) => x.id === id) || {}).name).filter(Boolean); return [String(f.kw || '').trim(), H.length ? 'hướng ' + H.join('/') : ''].filter(Boolean).join(' · '); };
+  function segGia(f) {
+    const s = ((DL.tc && DL.tc.segment) || []).find((x) => String(x.value) === String(f.seg));
+    if (!s || !s.name) { f.pi0 = DLI0; f.pi1 = DLI1; return; }
+    const p = String(s.name).split('-').map(Number);
+    f.pi0 = Number.isFinite(p[0]) ? giaIdx(p[0] / 1000) : DLI0; f.pi1 = Number.isFinite(p[1]) && p[1] > 0 ? giaIdx(p[1] / 1000) : DLI1;
+    f.pi0 = Math.max(DLI0, Math.min(DLI1, f.pi0)); f.pi1 = Math.max(f.pi0, Math.min(DLI1, f.pi1));
+  }
 
   async function taiTc() {
     if (DL.tc || DL.tcTai) return;
@@ -276,72 +298,139 @@
     DL.tcTai = false;
     if (APP.S.view === 'dtk' || APP.S.view === 'loc') render();
   }
-  function docForm() {
-    document.querySelectorAll('[data-dl]').forEach((e) => { DL.f[e.dataset.dl] = e.value; });
-  }
-  document.addEventListener('input', (e) => { const k = e.target.dataset && e.target.dataset.dl; if (k) DL.f[k] = e.target.value; });
-  document.addEventListener('change', (e) => { const k = e.target.dataset && e.target.dataset.dl; if (k) DL.f[k] = e.target.value; });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && DL.ct) { DL.ct = null; render(); } });
+  const veLai = () => { const y = window.scrollY; render(); if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); };
+  document.addEventListener('input', (e) => {
+    const k = e.target.dataset && e.target.dataset.dl; if (!k) return; const f = DL.f;
+    if (k === 'pi0' || k === 'pi1') {
+      let v = +e.target.value; if (k === 'pi0' && v > f.pi1) { v = f.pi1; e.target.value = v; } if (k === 'pi1' && v < f.pi0) { v = f.pi0; e.target.value = v; }
+      f[k] = v; const o = document.getElementById('dlGia'); if (o) o.textContent = giaTxt(f.pi0) + ' – ' + giaTxt(f.pi1);
+    } else if (k === 'kw') f.kw = e.target.value;
+  });
+  document.addEventListener('change', (e) => {
+    const k = e.target.dataset && e.target.dataset.dl; if (!k || k === 'kw' || k === 'pi0' || k === 'pi1') return; const f = DL.f;
+    f[k] = e.target.value;
+    if (k === 'd1') { f.wd = []; if (f.d1) f.dm = []; }
+    if (k === 'seg') segGia(f);
+    if (k === 'sort' && DL.tim) { timDtk(false); return; }
+    veLai();
+  });
+  document.addEventListener('click', (e) => { document.querySelectorAll('details.dlm[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && DL.ct) { DL.ct = null; render(); }
+    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.dl === 'kw') { e.preventDefault(); DL.f.kw = e.target.value; e.target.blur(); timDtk(false); }
+  });
   function body(off) {
-    const f = DL.f, tc = DL.tc || {}, q = dsQuan().find((x) => x.id === f.quan);
-    const so = (v) => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
-    const g0 = so(f.g0), g1 = so(f.g1), d0 = so(f.d0), d1 = so(f.d1);
-    const s = (tc.sort || [])[+f.sort || 0];
+    const f = DL.f, tc = DL.tc || {}, Q = dsQuan();
+    let district = [], province = null;
+    if (f.d1) { const q = Q.find((x) => x.id === String(f.d1)); if (q) { district = [q.id]; province = q.tinh; } }
+    else if (f.dm.length) { district = f.dm.slice(); const q = Q.find((x) => x.id === String(f.dm[0])); if (q) province = q.tinh; }
+    let area; if (f.area) { const a = (tc.area || []).find((x) => String(x.value) === String(f.area)); if (a && a.name) { const p = String(a.name).split('-'); area = { from: parseInt(p[0]) || 0, to: parseInt(p[1]) || null }; } }
+    const i0 = Math.max(DLI0, f.pi0), i1 = Math.min(DLI1, f.pi1);
+    const price = i0 > DLI0 || i1 < DLI1 ? { from: Math.round(DL_GIA[i0] * 1000), to: Math.round(DL_GIA[Math.max(i0, i1)] * 1000) } : undefined;
+    const s = (tc.sort || [])[sortI(f, tc)];
+    const segV = f.seg !== '' ? ((tc.segment || []).find((x) => String(x.value) === String(f.seg)) || {}).value : undefined;
     return {
-      size: 20, offset: off || 0, keyword: '', thong_minh: f.cau.trim(),
-      location: { province: q ? q.tinh : null, district: q ? [q.id] : [], ward: [] },
-      price: g0 || g1 ? { from: g0 ? Math.round(g0 * 1000) : undefined, to: g1 ? Math.round(g1 * 1000) : undefined } : undefined,
-      area: d0 || d1 ? { from: d0 || 0, to: d1 || null } : undefined,
-      sorts: s ? { [s.field]: s.value } : undefined
+      size: DL.size, offset: off || 0, keyword: f.kw || '', thong_minh: f.kw || '', sorts: s ? { [s.field]: s.value } : undefined,
+      location: { province, district, ward: f.d1 ? f.wd.slice() : [] }, area, price, segment: segV,
+      attribute: f.attr ? (isNaN(+f.attr) ? f.attr : +f.attr) : undefined, approval_house_label: f.label || undefined, huong: f.hg.slice()
     };
   }
   async function timDtk(them) {
     if (DL.tai) return;
-    docForm();
-    if (!them) { DL.list = []; DL.total = null; DL.hieu = ''; DL.next = 0; DL.het = true; }
-    DL.tai = true; DL.loi = ''; DL.tim = true; render();
+    if (!them) { DL.list = []; DL.total = null; DL.hieu = ''; DL.next = 0; DL.het = true; DL.timGi = timGi(DL.f); }
+    DL.tai = true; DL.loi = ''; DL.tim = true; DL.t0 = Date.now(); dongHo(true); veLai();
+    if (!them) setTimeout(() => { const e = document.getElementById('dlKq'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
     try {
-      const j = await tram(body(them ? DL.next : 0));
+      const b = body(them ? DL.next : 0);
+      let j;
+      try { j = await tram(Object.assign({ viec: 'tim' }, b)); }
+      catch (e1) {
+        if (e1.status === 401 || !b.location.district.length) throw e1;
+        /* ĐTK chưa nhận lọc theo mã quận → tìm theo tên quận/phường (giống Hoa Vinh) */
+        const Q = dsQuan(), ten = b.location.district.map((id) => tenQuan(id)).filter(Boolean);
+        const P = (Q.find((x) => x.id === String(DL.f.d1)) || {}).phuong || [];
+        const tp = b.location.ward.map((id) => (P.find((w) => String(w.id) === String(id)) || {}).name).filter(Boolean);
+        const b2 = Object.assign({ viec: 'tim' }, b, { keyword: [b.keyword, tp.join(' ') || ten.join(' ')].filter(Boolean).join(' ') }); delete b2.location;
+        j = await tram(b2);
+      }
       const d = (j && j.detail) || {};
       const L = Array.isArray(d.data) ? d.data : [];
+      if (!them) DL.hieu = d.hieu || '';
       DL.list = them ? DL.list.concat(L) : L;
-      DL.total = d.total != null ? d.total : null; DL.hieu = d.hieu || ''; DL.next = d.next_offset != null ? d.next_offset : DL.list.length; DL.het = d.het !== false && !(L.length >= 20 && d.het == null);
+      DL.total = d.total != null ? d.total : null; DL.du = d.du;
+      DL.next = d.next_offset != null ? d.next_offset : DL.list.length;
+      DL.het = d.het != null ? !!d.het : (DL.total != null && DL.list.length >= DL.total);
     } catch (e) { DL.loi = e.message; }
-    DL.tai = false; render();
+    DL.tai = false; dongHo(false); veLai();
+  }
+  const buoc = (g) => g < 2 ? ['🤖', 'Đang hiểu yêu cầu của bạn…'] : g < 6 ? ['📥', 'Đang lấy tin mới nhất từ Đại Thế Kỷ…'] : g < 25 ? ['🔎', 'Đang đọc từng tin để lọc đúng căn…'] : ['⏳', 'Sắp xong rồi, nhiều tin quá nên hơi lâu xíu…'];
+  let dhT = null;
+  function dongHo(on) {
+    clearInterval(dhT); dhT = null; if (!on) return;
+    dhT = setInterval(() => {
+      const el = document.getElementById('dlTt'); if (!DL.tai) { clearInterval(dhT); dhT = null; return; } if (!el) return;
+      const g = Math.floor((Date.now() - DL.t0) / 1000), [ic, tx] = buoc(g);
+      el.querySelector('.dltt-ic').textContent = ic; el.querySelector('.dltt-tx').textContent = tx; el.querySelector('.dltt-s').textContent = g + ' giây';
+      el.querySelectorAll('.dltt-b li').forEach((li, i) => { li.className = g >= [2, 6, 1e9][i] ? 'xong' : g >= [0, 2, 6][i] ? 'dang' : ''; });
+    }, 500);
+  }
+  function trangThai() {
+    const g = Math.floor((Date.now() - (DL.t0 || Date.now())) / 1000), [ic, tx] = buoc(g), st = (i) => g >= [2, 6, 1e9][i] ? 'xong' : g >= [0, 2, 6][i] ? 'dang' : '';
+    return `<div class="card dltt mt" id="dlTt" role="status" aria-live="polite"><div class="dltt-h"><span class="dltt-ic">${ic}</span><div style="flex:1"><b class="dltt-tx">${tx}</b>${DL.timGi ? `<div class="mut sm">Đang tìm: ${esc(DL.timGi)}</div>` : ''}</div><span class="dltt-s">${g} giây</span></div>
+      <div class="dltt-bar"><i></i></div><ol class="dltt-b"><li class="${st(0)}">Hiểu yêu cầu</li><li class="${st(1)}">Lấy tin Đại Thế Kỷ</li><li class="${st(2)}">Lọc đúng căn</li></ol>
+      <p class="mut sm" style="margin:8px 0 0">Lần tìm đầu có thể mất 20 đến 40 giây. Bạn cứ để màn hình mở nha.</p></div>`;
+  }
+  const sel = (k, ph, opts, cur) => `<select data-dl="${k}" aria-label="${ph}"><option value="">${ph}</option>${opts.map((o) => `<option value="${esc(String(o.value))}"${String(cur) === String(o.value) ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}</select>`;
+  const multiTxt = (opts, cur, ph) => { const n = cur.length; return n ? opts.filter((o) => cur.includes(String(o.id))).map((o) => o.name).slice(0, 2).join(', ') + (n > 2 ? ' +' + (n - 2) : '') : ph; };
+  const multi = (k, ph, opts, cur, dis) => { cur = (cur || []).map(String); return `<details class="dlm${dis ? ' dis' : ''}" data-k="${k}"><summary data-ph="${esc(ph)}">${esc(multiTxt(opts, cur, ph))}</summary><div class="dlmb">${opts.length ? opts.map((o) => `<label><input type="checkbox" data-a="dlTog" data-id="${k}:${esc(String(o.id))}"${cur.includes(String(o.id)) ? ' checked' : ''}> ${esc(o.name)}</label>`).join('') : '<div class="mut sm">Chưa có danh sách</div>'}</div></details>`; };
+
+  function phanForm() {
+    const f = DL.f, tc = DL.tc;
+    const head = `<button class="dlhead" data-a="dlOpen"><span>🔎 <b>Lọc nhà Đại Thế Kỷ</b><small>Gõ thông số như nói chuyện · Hướng · Quận · Giá…</small></span><b>${DL.mo ? '▲' : '▼'}</b></button>`;
+    if (!DL.mo) return `<div class="card dlcard">${head}</div>`;
+    if (!tc) return `<div class="card dlcard">${head}<p class="mut sm" style="padding:0 14px 14px">${DL.tcLoi ? '⚠️ ' + esc(DL.tcLoi) + ` <button class="lk2" data-a="dlTaiTc">Thử lại</button>` : '⏳ Đang lấy bộ lọc từ Đại Thế Kỷ…'}</p></div>`;
+    const Q = dsQuan(), q1 = Q.find((x) => x.id === String(f.d1)), P = q1 ? q1.phuong : [];
+    const pv = (tc.pham_vi && tc.pham_vi.ghi_chu) || DL_PHAM_VI;
+    return `<div class="card dlcard">${head}<div class="dlbody">
+      <div class="dltm"><span aria-hidden="true">✨</span><input data-dl="kw" enterkeyhint="search" value="${esc(f.kw)}" placeholder="Tìm thông minh: 4 phòng ngủ, 5 tầng, hẻm xe hơi…" aria-label="Tìm kiếm thông số nhà, gõ tự nhiên"></div>
+      <div class="dlgy">${['4 phòng ngủ', '5 tầng', 'hẻm xe hơi', 'ngang trên 5m', 'dưới 7 tỷ'].map((x) => `<button type="button" data-a="dlGoiY" data-id="${x}">${x}</button>`).join('')}</div>
+      <div class="grid2">${sel('seg', 'Phân khúc', tc.segment || [], f.seg)}${multi('dm', 'Tìm nhiều Quận/Huyện', Q, f.dm, !!f.d1)}</div>
+      <div class="grid2">${sel('d1', 'Quận/Huyện', Q.map((q) => ({ value: q.id, title: q.name })), f.d1)}${multi('wd', q1 ? 'Xã/Phường' : 'Chọn Quận trước', P, f.wd, !q1)}</div>
+      <div class="grid2">${sel('area', 'Diện tích', tc.area || [], f.area)}${sel('attr', 'Đặc điểm', tc.attribute || [], f.attr)}</div>
+      <div class="grid2">${multi('hg', '🧭 Hướng', DL_HUONG, f.hg)}${sel('label', 'Nhãn', tc.label || [], f.label)}</div>
+      <div><div class="mut sm" style="margin-bottom:4px">📌 ${esc(pv)}</div><div class="mut sm">Giá: <b id="dlGia" class="dlxanh">${giaTxt(f.pi0)} – ${giaTxt(f.pi1)}</b></div>
+        <div class="dlrange"><input type="range" min="${DLI0}" max="${DLI1}" step="1" value="${f.pi0}" data-dl="pi0" aria-label="Giá từ"><input type="range" min="${DLI0}" max="${DLI1}" step="1" value="${f.pi1}" data-dl="pi1" aria-label="Giá đến"></div>
+        <div class="dlgb"><span>Từ <button type="button" data-a="dlGiaB" data-id="pi0:-1" aria-label="Giảm giá từ">−</button><button type="button" data-a="dlGiaB" data-id="pi0:1" aria-label="Tăng giá từ">+</button></span><span>Đến <button type="button" data-a="dlGiaB" data-id="pi1:-1" aria-label="Giảm giá đến">−</button><button type="button" data-a="dlGiaB" data-id="pi1:1" aria-label="Tăng giá đến">+</button></span></div></div>
+      <div class="grid2"><button type="button" class="btn g" data-a="dlXoa">Xoá lọc</button><button type="button" class="btn dlxanhbg" data-a="dlTim"${DL.tai ? ' disabled' : ''}>${DL.tai ? '⏳ Đang tìm…' : '🔍 Tìm kiếm'}</button></div>
+    </div></div>`;
+  }
+  function phanKq() {
+    if (!DL.tim) return '';
+    if (DL.tai && !DL.list.length) return `<div id="dlKq"></div>` + trangThai();
+    const tc = DL.tc || {}, s = tc.sort || [];
+    const so = DL.total != null ? Number(DL.total).toLocaleString('vi-VN') + (DL.du === false ? '+' : '') : DL.list.length + (DL.het ? '' : '+');
+    const head = `<div class="card dlres mt" id="dlKq"><div><b class="dlso">${so}</b><div class="mut sm">căn từ Đại Thế Kỷ</div>${DL.hieu ? `<div class="dlhieu">🤖 Đã hiểu: <b>${esc(DL.hieu)}</b></div>` : ''}</div>${s.length ? `<select data-dl="sort" aria-label="Sắp xếp" style="width:auto">${s.map((o, i) => `<option value="${i}"${sortI(DL.f, tc) === i ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}</select>` : ''}</div>`;
+    if (DL.loi) return head + `<div class="card ann mt">${esc(DL.loi)}</div><button class="btn g mt" style="width:100%" data-a="dlTim">Thử lại</button>`;
+    if (!DL.list.length) return head + `<p class="mut sm">Không có căn nào khớp bộ lọc, thử bỏ bớt điều kiện nha.${DL.hieu ? ' Lưu ý: chỉ hiện căn mà tin đăng có ghi rõ thông số bạn tìm.' : ''}</p>`;
+    const sf = (s[sortI(DL.f, tc)] || {}).field;
+    return head + DL.list.map((it, i) => {
+      const img = anhUrl(Array.isArray(it.images) && it.images[0]), c = ngayDang(it);
+      const moi = it.newly === true || it.newly === 1 || (ms(c) && Date.now() - ms(c) < 864e5);
+      const mo = String(it.description || '').replace(/\s+/g, ' ').trim(), tt = field(it.title) || 'Tin nhà';
+      const pub = sf === 'published' && ms(it.published) - ms(c) > 864e5 ? 'Cập nhật ' + ago(it.published) : '';
+      const meta = [['💰', giaTy(it)], ['📐', it.area ? field(it.area) + ' m²' : ''], ['📍', tenQuan((it.location || {}).district)], ['🛒', tcTen('label', it.approval_house_label)], ['📅', ago(c)], ['🔄', pub]].filter((x) => x[1] && String(x[1]).trim() && String(x[1]).trim() !== '0');
+      const ttg = ttTin(it);
+      return `<div class="card dlit mt">${moi ? '<b class="dlnew">NEW</b>' : ''}<button class="dlt" data-a="dlCt" data-id="${i}">${esc(tt)}</button>${mo && mo !== tt ? `<p class="dlmo">${esc(mo.slice(0, 180))}</p>` : ''}
+        <div class="dlrow">${img ? `<button class="dlimg" data-a="dlCt" data-id="${i}" aria-label="Xem chi tiết"><img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>` : ''}<div class="dlmeta">${meta.map((m) => `<div><span>${m[0]}</span>${esc(String(m[1]))}</div>`).join('')}${ttg ? `<div><span>🏷️</span><b class="dltag ${ttLoai(ttg)}">${esc(ttg)}</b></div>` : ''}</div></div>
+        <button class="btn g mt" style="width:100%" data-a="dlCt" data-id="${i}">📄 Xem chi tiết</button></div>`;
+    }).join('') + (!DL.het ? `<button class="btn g mt" style="width:100%" data-a="dlThem"${DL.tai ? ' disabled' : ''}>${DL.tai ? 'Đang tải…' : 'Xem thêm ' + DL.size + ' căn'}</button>` : '');
   }
 
   V.dtk = () => {
     if (!sb) return `<div class="in pad"><div class="card ann"><h3>Chưa nối Supabase</h3><p>Lọc nhà ĐTK cần kết nối Supabase của Sổ Đỏ.</p></div></div>`;
     if (!LIVE.me || LIVE.me.trang_thai !== 'hoat_dong') return `<div class="in pad"><div class="card ann"><h3>Cần đăng nhập Sổ Đỏ</h3><p>Lọc nhà Đại Thế Kỷ dùng tài khoản ĐTK chung của vùng, nên chỉ anh chị em đã được duyệt mới dùng được.</p><button class="btn mt" data-a="tkVao">Đăng nhập bằng Gmail</button></div></div>`;
     taiTc();
-    const f = DL.f, tc = DL.tc || {}, Q = dsQuan();
-    const o = (arr, v) => arr.map(([val, l]) => `<option value="${esc(val)}"${String(val) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('');
-    const pv = tc.pham_vi ? `<p class="mut sm">${esc(tc.pham_vi.ghi_chu || '')}</p>` : '';
-    const head = DL.tim ? `<div class="card hl mt"><div class="row"><div><b class="dlso">${DL.tai && !DL.list.length ? '…' : (DL.total != null ? Number(DL.total).toLocaleString('vi-VN') : DL.list.length)}</b> <span class="mut">căn từ Đại Thế Kỷ</span></div></div>${DL.hieu ? `<div class="sm mt">🤖 Đã hiểu: <b>${esc(DL.hieu)}</b></div>` : ''}</div>` : '';
-    const loi = DL.loi ? `<div class="card ann mt">${esc(DL.loi)}<div class="row g8"><button class="btn g" data-a="dlTim">Thử lại</button></div></div>` : '';
-    const ds = DL.list.map((it, i) => {
-      const img = anhUrl(Array.isArray(it.images) && it.images[0]);
-      const tt = field(it.title) || 'Tin nhà', mo = String(it.description || '').replace(/\s+/g, ' ').trim();
-      const loc = it.location || {}, qn = tenQuan(loc.district);
-      const tag = String(it.transfer_title || '').trim();
-      return `<div class="card dli">${img ? `<button class="dlimg" data-a="dlCt" data-id="${i}" aria-label="Xem chi tiết"><img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>` : ''}
-        <div><button class="dlt" data-a="dlCt" data-id="${i}">${esc(tt)}</button>
-        <div class="row g8">${giaTy(it) ? `<span class="tag r">${esc(giaTy(it))}</span>` : ''}${it.area ? `<span class="tag">${esc(field(it.area))} m²</span>` : ''}${qn ? `<span class="tag">${esc(qn)}</span>` : ''}${tag ? `<span class="tag y">${esc(tag)}</span>` : ''}</div>
-        ${mo && mo !== tt ? `<p class="mut sm">${esc(mo.slice(0, 160))}${mo.length > 160 ? '…' : ''}</p>` : ''}
-        <div class="row g8"><span class="mut sm">📅 ${esc(ago(it.created || it.published))}</span><button class="mini" data-a="dlCt" data-id="${i}">📄 Chi tiết</button></div></div></div>`;
-    }).join('');
-    const rong = DL.tim && !DL.tai && !DL.loi && !DL.list.length ? `<div class="card mut mt">Không có căn nào khớp, thử bỏ bớt điều kiện nha.</div>` : '';
-    const them = DL.list.length && !DL.het ? `<button class="btn g mt" style="width:100%" data-a="dlThem"${DL.tai ? ' disabled' : ''}>${DL.tai ? 'Đang tải…' : 'Xem thêm 20 căn'}</button>` : '';
-    return `<div class="in pad"><div class="card hl sm">Nhà thật từ kho Đại Thế Kỷ, robot cập nhật mỗi 10 phút. Gõ câu nói của khách, AI (Gemini + Groq) tự hiểu và lọc giúp bạn.</div>
-      <form class="card form mt" data-f="dlTim">
-        ${F('Khách cần gì? (nói tự nhiên)', `<textarea data-dl="cau" rows="2" placeholder="VD: khách cần Tân Phú 6–8 tỷ, hẻm xe hơi, 4 tầng, hướng Đông Nam">${esc(f.cau)}</textarea>`)}
-        <div class="fg">${F('Quận', `<select data-dl="quan"><option value="">${DL.tc ? 'Tất cả quận' : DL.tcLoi ? 'Chưa tải được' : 'Đang tải…'}</option>${o(Q.map((q) => [q.id, q.name]), f.quan)}</select>`)}
-        ${F('Giá từ (tỷ)', `<input data-dl="g0" inputmode="decimal" value="${esc(f.g0)}" placeholder="VD: 5">`)}${F('Giá đến (tỷ)', `<input data-dl="g1" inputmode="decimal" value="${esc(f.g1)}" placeholder="VD: 8">`)}
-        ${F('Diện tích từ (m²)', `<input data-dl="d0" inputmode="decimal" value="${esc(f.d0)}">`)}${F('Diện tích đến (m²)', `<input data-dl="d1" inputmode="decimal" value="${esc(f.d1)}">`)}
-        ${(tc.sort || []).length ? F('Sắp xếp', `<select data-dl="sort">${o(tc.sort.map((s, i) => [i, s.title]), f.sort)}</select>`) : ''}</div>
-        ${DL.tcLoi ? `<p class="aloi">${esc(DL.tcLoi)}</p>` : ''}${pv}
-        <div class="row g8"><button class="btn"${DL.tai ? ' disabled' : ''}>${DL.tai && !DL.list.length ? '⏳ Đang tìm…' : '🔎 Tìm kiếm'}</button><button type="button" class="btn g" data-a="dlXoa">Xóa bộ lọc</button></div>
-      </form>${head}${loi}<div class="list mt">${ds}</div>${rong}${them}</div>${DL.ct ? veCt() : ''}`;
+    return `<div class="in pad hvloc">${phanForm()}${phanKq()}</div>${DL.ct ? veCt() : ''}`;
   };
 
   function veCt() {
@@ -360,14 +449,24 @@
     </div></div>`;
   }
 
-  Object.assign(FORM, { dlTim: () => timDtk(false) });
   Object.assign(ACT, {
     dlTim: () => timDtk(false),
     dlThem: () => timDtk(true),
-    dlXoa: () => { DL.f = { cau: '', quan: '', g0: '', g1: '', d0: '', d1: '', sort: '0' }; render(); },
+    dlOpen: () => { DL.mo = !DL.mo; render(); },
+    dlTaiTc: () => { DL.tcLoi = ''; taiTc(); render(); },
+    dlXoa: () => { DL.f = fMoi(); DL.hieu = ''; DL.list = []; DL.total = null; DL.loi = ''; DL.tim = false; render(); },
+    dlGoiY: (v) => { const f = DL.f, cu = String(f.kw || '').trim(); if (!cu.toLowerCase().includes(String(v).toLowerCase())) f.kw = cu ? cu + ', ' + v : v; veLai(); },
+    dlGiaB: (v) => { const f = DL.f, [k, s] = String(v).split(':'); let x = Math.max(DLI0, Math.min(DLI1, f[k] + +s)); x = k === 'pi0' ? Math.min(x, f.pi1) : Math.max(x, f.pi0); f[k] = x; veLai(); },
+    dlTog: (v, el) => {
+      const i = v.indexOf(':'), k = v.slice(0, i), id = v.slice(i + 1), f = DL.f;
+      f[k] = (f[k] || []).map(String); f[k] = f[k].includes(id) ? f[k].filter((y) => y !== id) : f[k].concat([id]);
+      if (k === 'dm' && f.dm.length) f.d1 = '';
+      const dt = el && el.closest('details'), sm = dt && dt.querySelector('summary');
+      const opts = k === 'hg' ? DL_HUONG : k === 'dm' ? dsQuan() : ((dsQuan().find((x) => x.id === String(f.d1)) || {}).phuong || []);
+      if (sm) sm.textContent = multiTxt(opts, f[k], sm.dataset.ph);
+    },
     dlDong: () => { DL.ct = null; render(); },
     dlCt: async (i) => {
-      docForm();
       const it = DL.list[+i]; if (!it) return;
       const c = (DL.ct = { it, bk: it, tai: true, loi: '', bai: '', hn: null, cu: [] }); render();
       try {
