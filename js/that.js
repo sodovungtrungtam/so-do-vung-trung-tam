@@ -466,7 +466,7 @@
     const nha = imgs.filter((x) => x.ok), an = imgs.length - nha.length;
     const fb = dlFb(bk), zl = dlZalo(bk), goc = [field(bk.title), bk.description].filter(Boolean).join('\n\n');
     const nut = `<div class="grid2 mt"><button class="btn cg" data-a="dlCopy">📋 Copy nội dung</button><button class="btn" data-a="dlVietLai"${c.viet ? ' disabled' : ''}>${c.viet ? '✨ AI đang viết…' : '✨ Tạo mới mô tả'}</button></div>
-      <button class="btn dlzalo mt" style="width:100%" data-a="dlShare"${c.shDang ? ' disabled' : ''}>${c.shDang ? '⏳ Đang chuẩn bị ' + nha.length + ' hình…' : '📲 Copy nội dung + Gửi hình lên MXH'}</button>
+      <button class="btn dlzalo mt" style="width:100%" data-a="dlShare"${c.shDang ? ' disabled' : ''}>${c.shDang ? '⏳ Đang tải hình…' : c.sanSang ? '📲 Gửi ' + Object.keys(c.tep || {}).length + ' hình lên MXH (đã sẵn sàng)' : '📲 Copy nội dung + Gửi hình lên MXH'}</button>
       ${c.cu && c.cu.length > 1 ? `<p class="mut sm">Đã có ${c.cu.length} phiên bản mô tả. Bấm “Tạo mới” để AI viết thêm bản khác.</p>` : ''}`;
     const nd = c.tai ? `<p class="mut sm">✨ AI đang đọc tin, lọc nội dung và hình…</p>`
       : c.bai ? `<div class="dlnd">${esc(sach169(c.bai, bk))}</div>${nut}`
@@ -514,12 +514,25 @@
     const bk = c.bk || c.it || {}, ten = String(bk.id || 'nha').slice(0, 20);
     const ds = (bk.images || []).map((im, i) => ({ im, i })).filter((x) => (!c.hn || c.hn[x.i] !== false) && (chi == null || x.i === chi)).slice(0, 30);
     if (!ds.length) return [];
-    if (chi == null && c.shf && c.shf.length) return c.shf;
-    if (chi == null) { c.shDang = true; render(); } else toast('⏳ Đang tải hình…');
-    const files = [];
-    await Promise.all(ds.map(async (x, k) => { try { const b = await taiBlob(anhUrl(x.im, 1)); const g = await nhe(b); files[k] = new File([g || b], `sodo-${ten}-${x.i + 1}.jpg`, { type: 'image/jpeg' }); } catch (e) {} }));
-    const ok = files.filter(Boolean);
-    if (chi == null) { c.shDang = false; c.shf = ok; if (DL.ct === c) render(); }
+    c.tep = c.tep || {};
+    const thieu = ds.filter((x) => !c.tep[x.i]);
+    if (thieu.length) {
+      if (chi == null) { c.shDang = true; c.shSo = 0; c.shTong = ds.length - thieu.length; render(); } else toast('⏳ Đang tải hình…');
+      /* tải từng nhóm 3 hình, mỗi hình thử 2 lần (bản lớn rồi bản nhỏ) để không bị chặn khi tải dồn 10 hình một lúc */
+      const mot = async (x) => {
+        for (const url of [anhUrl(x.im, 1), anhUrl(x.im)].filter((v, k, a) => v && a.indexOf(v) === k)) {
+          for (let lan = 0; lan < 2; lan++) {
+            try { const b = await taiBlob(url); const g = await nhe(b); c.tep[x.i] = new File([g || b], `sodo-${ten}-${x.i + 1}.jpg`, { type: 'image/jpeg' }); return; }
+            catch (e) { await new Promise((ok) => setTimeout(ok, 600)); }
+          }
+        }
+      };
+      const hang = thieu.slice();
+      await Promise.all([0, 1, 2].map(async () => { while (hang.length) { await mot(hang.shift()); if (chi == null) { c.shTong++; if (DL.ct === c) { const b = document.querySelector('[data-a=dlShare]'); if (b) b.textContent = '⏳ Đang tải hình ' + c.shTong + '/' + ds.length + '…'; } } } }));
+      if (chi == null) { c.shDang = false; if (DL.ct === c) render(); }
+    }
+    const ok = ds.map((x) => c.tep[x.i]).filter(Boolean);
+    if (chi == null && ok.length < ds.length) toast('Tải được ' + ok.length + '/' + ds.length + ' hình. Bấm lại để tải tiếp các hình còn thiếu nha');
     return ok;
   }
   const coChiaSeTep = (f) => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: f.slice(0, 1) })); } catch (e) { return false; } };
@@ -568,12 +581,14 @@
     dlCopy: () => { const c = DL.ct; if (!c) return; chep(baiCua(c)).then((ok) => toast(ok ? '📋 Đã copy nội dung' : 'Không copy được, giữ ngón tay để chọn chữ')); },
     dlShare: async () => {
       const c = DL.ct; if (!c || c.shDang) return;
-      const text = baiCua(c); await chep(text);
+      const text = baiCua(c); await chep(text); c.sanSang = false;
       const f = await chuanBiHinh(c);
       if (!f.length) { if (navigator.share) navigator.share({ text }).catch(() => {}); else toast('📋 Đã copy nội dung (chưa tải được hình)'); return; }
       if (!coChiaSeTep(f)) { f.forEach((x, k) => setTimeout(() => luuTep(x), k * 400)); toast('Máy chưa gửi được nhiều hình: đã tải ' + f.length + ' hình về máy và copy sẵn bài viết'); return; }
-      try { await navigator.share({ files: f.slice(0, 10) }); toast('✅ Đã gửi hình. Mở khung chat vừa gửi, nhấn giữ ô nhập tin → Dán bài viết nha', 6000); }
-      catch (e) { if (!e || e.name !== 'AbortError') toast('✅ ' + f.length + ' hình đã sẵn sàng. Bấm nút xanh lần nữa để mở bảng chia sẻ nha'); }
+      let d = { files: f.slice(0, 30) };
+      try { if (!navigator.canShare(d)) d = { files: f.slice(0, 10) }; } catch (e) {}
+      try { await navigator.share(d); toast('✅ Đã gửi ' + d.files.length + ' hình. Mở khung chat vừa gửi, nhấn giữ ô nhập tin → Dán bài viết nha'); }
+      catch (e) { if (!e || e.name !== 'AbortError') { c.sanSang = true; render(); toast('✅ ' + f.length + ' hình đã sẵn sàng. Bấm nút xanh lần nữa để gửi nha'); } }
     },
     dlTaiHet: async () => {
       const c = DL.ct; if (!c || c.shDang) return;
