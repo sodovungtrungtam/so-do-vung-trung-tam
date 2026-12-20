@@ -12,7 +12,7 @@
    ========================================================================== */
 window.SODO_CONFIG = {
   supabase: {
-    url: '',            // VD: 'https://abcdxyz.supabase.co'
+    url: 'https://fjmpqingpneansfdgixk.supabase.co', // VD: 'https://abcdxyz.supabase.co'
     publishableKey: ''  // VD: 'sb_publishable_...'
   },
   // Tên các "trạm" Edge Function trên Supabase (đổi nếu đặt tên khác)
