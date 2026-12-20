@@ -2,6 +2,7 @@
    BẢN THẬT · Sổ Đỏ Vùng Trung Tâm
    - Đăng nhập bằng Gmail (mã 6 số gửi về Gmail), Trợ lý Vùng duyệt tài khoản
    - Lọc nhà Đại Thế Kỷ qua trạm dtk-tim-nha (mang từ app Hoa Vinh City)
+   - Thi đua, Chăm khách (khách của ai nấy thấy), Thời gian biểu, Góp ý, Phòng của tôi: dữ liệu thật trong vung_du_lieu
    - Tài khoản ĐTK, khóa Gemini, khóa Groq là của RIÊNG Sổ Đỏ, cất ở Supabase Secrets
    Chạy sau app.js nên dùng chung S, V, ACT, FORM, MODS, render, toast, esc, F…
    ========================================================================== */
