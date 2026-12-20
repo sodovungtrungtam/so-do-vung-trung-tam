@@ -504,16 +504,16 @@
    const cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);try{bm.close()}catch(e){}
    const o=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.8));return o&&o.size?o:null}catch(e){return null}}
   async function dlChuanBi(c){if(c.shf&&c.shf.length)return c.shf;const bk=c.bk||c.it||{};
-   const list=(bk.images||[]).map((im,i)=>({im,i})).filter(x=>!c.hn||c.hn[x.i]!==false).slice(0,30);if(!list.length)return [];
+   const list=(bk.images||[]).map((im,i)=>({im,i})).filter(x=>!c.hn||c.hn[x.i]!==false).slice(0,60);if(!list.length)return [];
    c.shDang=true;render();const files=[];const ten=String(bk.id||'nha').slice(0,20);
    /* Sổ Đỏ thêm: tải 3 hình một lúc thay vì dồn hết */
    const hang=list.map((x,k)=>[x,k]);const mot=async(x,k)=>{try{const b=await dlBlob(anhUrl(x.im,true));const t=/^image\//.test(b.type)?b.type:'image/jpeg';const ext=(t.split('/')[1]||'jpg').replace('jpeg','jpg');
     const g=await dlNhe(b);files[k]=g?new File([g],`sodo-${ten}-${x.i+1}.jpg`,{type:'image/jpeg'}):new File([b],`sodo-${ten}-${x.i+1}.${ext}`,{type:t})}catch(e){}};
    await Promise.all([0,1,2].map(async()=>{while(hang.length){const [x,k]=hang.shift();await mot(x,k)}}));
-   c.shDang=false;c.shf=files.filter(Boolean);c.shLoi195=!c.shf.length;c.shi=0;c.ti=0;c.lo=c.lo||(/iP(hone|ad|od)/.test(navigator.userAgent)?30:10);render();return c.shf}
+   c.shDang=false;c.shf=files.filter(Boolean);c.shLoi195=!c.shf.length;c.shi=0;c.ti=0;c.lo=c.lo||Math.max(1,c.shf.length); /* Di 20/12: gửi hết tất cả hình trong 1 lần */render();return c.shf}
   const laIOS=()=>{try{return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}catch(e){return false}};
   function dlCoChiaSeTep(f){try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:f.slice(0,1)}))}catch(e){return false}}
-  async function dlGuiDot(c,key,text,tuDong){const f=c.shf;if((c[key]||0)>=f.length)c[key]=0;const i=c[key]||0,lo=c.lo||10;const dot=f.slice(i,i+lo);
+  async function dlGuiDot(c,key,text,tuDong){const f=c.shf;if((c[key]||0)>=f.length)c[key]=0;const i=c[key]||0,lo=c.lo||f.length;const dot=f.slice(i,i+lo);
    let d=text&&i===0?{files:dot,text}:{files:dot};try{if(!navigator.canShare(d))d={files:dot}}catch(e){d={files:dot}}
    try{await navigator.share(d)}catch(e){if(e&&e.name==='AbortError')return 'huy';if(tuDong){render();return 'cho'}
     if(lo>1&&dot.length>1){c.lo=Math.max(1,Math.floor(Math.min(lo,dot.length)/2));render();toast('Điện thoại chưa nhận '+dot.length+' hình một lúc. Bấm lại, app gửi '+c.lo+' hình mỗi đợt nhé')}
@@ -527,10 +527,10 @@
    try{if(laIOS()&&navigator.canShare&&navigator.canShare({files})){await navigator.share({files});return}}catch(e){if(e&&e.name==='AbortError')return}
    files.forEach((f,k)=>setTimeout(()=>dlLuu(f,f.name),k*400));toast('Đã tải '+files.length+' hình về máy 📥')}
   function dlNhanTai(c,n){if(c.shDang)return '⏳ Đang chuẩn bị '+n+' hình…';const f=c.shf;if(!laIOS())return '⬇️ Tải tất cả '+n+' hình về máy';if(!f||!f.length||!c.taiSan)return '⬇️ Tải tất cả '+n+' hình về máy';
-   const lo=c.lo||10,i=c.ti||0,con=f.length-i;if(con<=0)return '⬇️ Lưu lại '+f.length+' hình';const k=Math.min(lo,con);
+   const lo=c.lo||n,i=c.ti||0,con=f.length-i;if(con<=0)return '⬇️ Lưu lại '+f.length+' hình';const k=Math.min(lo,con);
    return f.length<=lo?'📥 Lưu '+f.length+' hình vào máy (bấm để mở)':(i===0?'📥 Lưu đợt 1 ('+k+'/'+f.length+' hình)':'📥 Lưu tiếp '+k+' hình (còn '+con+'/'+f.length+')')}
   function dlNhanShare(c,n){if(c.shDang)return '⏳ Đang chuẩn bị '+n+' hình…';const f=c.shf;if(!f||!f.length)return '📲 Copy nội dung + Gửi hình lên MXH';
-   const lo=c.lo||10,i=c.shi||0,con=f.length-i;if(con<=0)return '📲 Copy nội dung + Gửi hình lên MXH';
+   const lo=c.lo||n,i=c.shi||0,con=f.length-i;if(con<=0)return '📲 Copy nội dung + Gửi hình lên MXH';
    const k=Math.min(lo,con);if(f.length<=lo)return '📲 Copy nội dung + Gửi hình lên MXH';
    return i===0?'📲 Copy nội dung + Gửi hình lên MXH (đợt 1: '+k+'/'+f.length+' hình)':'📲 Gửi tiếp '+k+' hình (còn '+con+'/'+f.length+')'}
   const dlShare=async()=>{const c=DL.ct;if(!c||c.shDang)return;const text=baiCua(c);
