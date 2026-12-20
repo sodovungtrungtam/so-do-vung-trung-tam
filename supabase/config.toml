@@ -6,3 +6,4 @@ project_id = "fjmpqingpneansfdgixk"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/dtk-tim-nha/index.ts"
+# Bật Deploy to production: 20/12/2026
