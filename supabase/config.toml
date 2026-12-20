@@ -7,3 +7,8 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/dtk-tim-nha/index.ts"
 # Bật Deploy to production: 20/12/2026
+
+[functions.luu-drive]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/luu-drive/index.ts"

@@ -609,7 +609,7 @@
   /* ---------- Dữ liệu chung của Vùng trên Supabase (bản thật) ----------
      Khảo sát, điểm thi đua, rập rình, khách, nhà mới, góp ý, vụ chốt, thông báo và danh sách phòng
      lưu trong bảng vung_du_lieu (mỗi mục 1 dòng). Máy tự gửi thay đổi lên và tự lấy dữ liệu mới về. */
-  const LOAI_VUNG = ['surveys', 'pts', 'alerts', 'clients', 'nl', 'fb', 'deals', 'notices'];
+  const LOAI_VUNG = ['surveys', 'pts', 'alerts', 'clients', 'nl', 'fb', 'deals', 'notices', 'gal'];
   const VUNG = (window.SODO_VUNG = { san: false, cu: {}, dangGui: false, nhanSu: [] });
   const maCua = (loai, it) => {
     if (loai === 'ph') return String(it.ma || it.p);
@@ -999,16 +999,16 @@
     const tot = all.reduce((a, x) => a + (+x.gia || 0), 0);
     const phs = BD_PX.map((p) => p[1]).concat(['Phường khác']);
     return `<div class="in pad">${ql ? `<div class="grid">${[[all.length, 'Căn đã nhập'], [gTy(tot) + ' tỷ', 'Tổng giá chủ chào'], [all.length ? gTy(tot / all.length) + ' tỷ' : '0', 'Giá chào trung bình']].map(([a, b]) => `<div class="tile"><b style="font-size:24px;color:var(--red)">${a}</b><span>${b}</span></div>`).join('')}</div>` : ''}
-      ${vao ? `<h2>Nhập căn mới để quảng bá</h2><form class="card form" data-f="nl"><p class="mut sm">Căn lưu xong sẽ lên <b>Bảng vàng quảng cáo nhà</b> cho cả Vùng thấy, và được cộng điểm thi đua “Nhập nguồn hàng · Ký nhà”.</p><div class="fg">${F('Địa chỉ', '<input name="dc" required placeholder="VD: 12/4 Bàn Cờ">')}${F('Phường', `<input name="phuong" list="nlPh" placeholder="VD: Bàn Cờ"><datalist id="nlPh">${phs.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`)}${F('Quận cũ', opt('q', QUAN_SD))}${F('Loại nhà', opt('l', LOAI_SD))}${F('Pháp lý', opt('pl', PL_SD))}${F('Diện tích đất (m²)', '<input name="dtd" type="number" step="0.1" required>')}${F('Diện tích sàn (m²)', '<input name="dts" type="number" step="0.1">')}${F('Ngang (m)', '<input name="ngang" type="number" step="0.1" required>')}${F('Dài (m)', '<input name="dai" type="number" step="0.1">')}${F('Số tầng', '<input name="tang" type="number" value="1">')}${F('Hướng', opt('h', HUONG_SD))}${F('Hẻm / đường rộng (m)', '<input name="hem" type="number" step="0.5">')}${F('Giá chủ chào (tỷ)', '<input name="gia" type="number" step="0.01" required>')}${F('Phí môi giới (%)', '<input name="phi" type="number" step="0.1" value="1">')}${F('Tên chủ nhà', '<input name="chu">')}${F('SĐT chủ nhà (không hiện trên Bảng vàng)', '<input name="sdt" inputmode="tel">')}${F('Hiện trạng', opt('ht', HT_SD))}</div>${F('Điểm nổi bật (hiện trên Bảng vàng)', '<input name="nb" placeholder="VD: hẻm 6 m thông, chủ cần bán gấp">')}${F('Ghi chú', '<textarea name="note" rows="2"></textarea>')}<label class="row sm" style="justify-content:flex-start;gap:8px;margin:6px 0"><input type="checkbox" name="bv" checked style="width:auto"> Đưa lên Bảng vàng quảng cáo nhà</label><button class="btn">Lưu & quảng bá căn này</button></form>` : '<div class="card hl">Ô này dành cho Chuyên gia nhập căn mới. Bạn xem các căn mới ở <b>Bảng vàng quảng cáo nhà</b> nha.</div>'}
+      ${vao ? `<h2>Nhập căn mới để quảng bá</h2><form class="card form" data-f="nl"><p class="mut sm">Căn lưu xong sẽ lên <b>Bảng vàng quảng cáo nhà</b> cho cả Vùng thấy, và được cộng điểm thi đua “Nhập nguồn hàng · Ký nhà”.</p><div class="fg">${F('Địa chỉ', '<input name="dc" required placeholder="VD: 12/4 Bàn Cờ">')}${F('Phường', `<input name="phuong" list="nlPh" placeholder="VD: Bàn Cờ"><datalist id="nlPh">${phs.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`)}${F('Quận cũ', opt('q', QUAN_SD))}${F('Loại nhà', opt('l', LOAI_SD))}${F('Pháp lý', opt('pl', PL_SD))}${F('Diện tích đất (m²)', '<input name="dtd" type="number" step="0.1" required>')}${F('Diện tích sàn (m²)', '<input name="dts" type="number" step="0.1">')}${F('Ngang (m)', '<input name="ngang" type="number" step="0.1" required>')}${F('Dài (m)', '<input name="dai" type="number" step="0.1">')}${F('Số tầng', '<input name="tang" type="number" value="1">')}${F('Hướng', opt('h', HUONG_SD))}${F('Hẻm / đường rộng (m)', '<input name="hem" type="number" step="0.5">')}${F('Giá chủ chào (tỷ)', '<input name="gia" type="number" step="0.01" required>')}${F('Phí môi giới (%)', '<input name="phi" type="number" step="0.1" value="1">')}${F('Tên chủ nhà', '<input name="chu">')}${F('SĐT chủ nhà (không hiện trên Bảng vàng)', '<input name="sdt" inputmode="tel">')}${F('Hiện trạng', opt('ht', HT_SD))}</div>${F('Điểm nổi bật (hiện trên Bảng vàng)', '<input name="nb" placeholder="VD: hẻm 6 m thông, chủ cần bán gấp">')}${F('Ghi chú', '<textarea name="note" rows="2"></textarea>')}${F('Hình nhà (lưu lên Google Drive của Sổ Đỏ)', '<input type="file" name="hinh" accept="image/*" multiple>')}<label class="row sm" style="justify-content:flex-start;gap:8px;margin:6px 0"><input type="checkbox" name="bv" checked style="width:auto"> Đưa lên Bảng vàng quảng cáo nhà</label><button class="btn">Lưu & quảng bá căn này</button></form>` : '<div class="card hl">Ô này dành cho Chuyên gia nhập căn mới. Bạn xem các căn mới ở <b>Bảng vàng quảng cáo nhà</b> nha.</div>'}
       <h2>${vao ? 'Căn tôi đã nhập' : 'Căn mới nhập'} (${(vao ? my : all).length})</h2><div class="list">${(vao ? my : all).slice(0, 50).map((x) => `<div class="card"><div class="row"><b>${esc(x.dc)}${x.phuong ? ', ' + esc(x.phuong) : ''}, ${esc(x.q)}</b><span class="price">${gTy(x.gia)} tỷ</span></div><div class="mut sm">${esc(x.ma || '')} · ${esc(x.l || '')} · ${esc(x.pl || '')} · ${esc(x.dtd || '')} m² · ${esc(x.by || '')} · ${esc(luiNgay(tsCua(x)) || x.day || '')}${x.bv === false ? ' · đã gỡ khỏi Bảng vàng' : ''}</div></div>`).join('') || '<div class="card mut">Chưa có căn nào.</div>'}</div>
-      <p class="mut sm mt">Hình nhà sẽ lưu lên Google Drive của Sổ Đỏ khi nối Drive xong.</p></div>`;
+      </div>`;
   }
   const vlBv = (x) => `🏆 ${x.l || 'Nhà'} ${duongCua(x.dc)}${x.phuong ? ', P. ' + x.phuong : ''}, ${x.q}\n📐 ${x.dtd} m²${x.ngang ? ' · ngang ' + x.ngang + ' m' : ''}${x.tang ? ' · ' + x.tang + ' tầng' : ''}${x.h && x.h !== 'Chưa rõ' ? ' · hướng ' + x.h : ''}${x.hem ? ' · hẻm ' + x.hem + ' m' : ''}\n📜 ${x.pl || ''}\n💰 ${gTy(x.gia)} tỷ${x.nb ? '\n✨ ' + x.nb : ''}\n👤 CG ${x.by}${x.phong ? ' · phòng ' + x.phong : ''}`;
   function vQc() {
     const L = nlDs().filter((x) => x.bv !== false), ql = QL.includes(LIVE.me.vai_tro), moi = Date.now() - 7 * 864e5;
     return `<div class="in pad"><div class="gold"><div class="row"><h3>🏆 Bảng vàng quảng cáo nhà</h3><span class="tag y">${L.length} căn</span></div><p class="sm">Căn mới nhất của Chuyên gia lên đầu bảng. Anh chị em bấm “Copy” để đăng quảng cáo, cần thêm thông tin thì nhắn CG nhập căn.</p>
       ${L.length ? `<div class="row g8"><button class="btn g" data-a="bvCopyHet">📋 Copy cả bảng</button>${NL_VAO.includes(LIVE.me.vai_tro) ? '<button class="btn" data-a="go" data-id="nl">➕ Nhập nhà mới</button>' : ''}</div>` : ''}</div>
-      <div class="list mt">${L.map((x, i) => `<div class="card bvc${tsCua(x) > moi ? ' moi' : ''}">${tsCua(x) > moi ? '<b class="dlnew">MỚI</b>' : ''}<div class="row"><b class="bvdc">${esc(x.l || 'Nhà')} · ${esc(duongCua(x.dc))}</b><span class="price">${gTy(x.gia)} tỷ</span></div>
+      <div class="list mt">${L.map((x, i) => `<div class="card bvc${tsCua(x) > moi ? ' moi' : ''}">${tsCua(x) > moi ? '<b class="dlnew">MỚI</b>' : ''}${(x.hinh || []).length ? `<div class="bvimg">${x.hinh.slice(0, 6).map((u) => `<a href="${esc(u.replace('thumbnail?id=', 'file/d/').replace(/&sz=.*$/, '/view'))}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`).join('')}</div>` : ''}<div class="row"><b class="bvdc">${esc(x.l || 'Nhà')} · ${esc(duongCua(x.dc))}</b><span class="price">${gTy(x.gia)} tỷ</span></div>
         <div class="mut sm">${esc(x.phuong ? 'P. ' + x.phuong + ', ' : '')}${esc(x.q)} · ${esc(x.dtd)} m²${x.ngang ? ' · ngang ' + esc(x.ngang) + ' m' : ''}${x.tang ? ' · ' + esc(x.tang) + ' tầng' : ''}${x.h && x.h !== 'Chưa rõ' ? ' · ' + esc(x.h) : ''}${x.hem ? ' · hẻm ' + esc(x.hem) + ' m' : ''} · ${esc(x.pl || '')}</div>
         ${x.nb ? `<p>✨ ${esc(x.nb)}</p>` : ''}<div class="row sm"><span>👤 <b>${esc(x.by || '')}</b>${x.phong ? ' · phòng ' + esc(x.phong) : ''}</span><span class="mut">${esc(luiNgay(tsCua(x)) || x.day || '')}</span></div>
         <div class="row g8 mt"><button class="mini" data-a="bvCopy" data-id="${i}">📋 Copy</button>${ql || x.byId === LIVE.me.id ? `<button class="mini" data-a="bvGo" data-id="${esc(String(x.id))}">Gỡ khỏi bảng</button>` : ''}</div></div>`).join('') || `<div class="card mut">Chưa có căn nào trên Bảng vàng. Chuyên gia vào <b>Nhập nhà mới</b> để đưa căn lên nha.</div>`}</div></div>`;
@@ -1053,9 +1053,6 @@
       <div class="hcat">${NHOM_VD.map(([c, l]) => `<button class="${c === g ? 'on' : ''}" data-a="tab" data-k="vdg" data-id="${c}">${l}</button>`).join('')}</div><h3>🏆 ${esc(n[2])}</h3><p class="bxhky">${esc(KY.find((x) => x[0] === k)[1])} · Top 10</p>${veBxh(L, n[3], g === 'chot', tienTo)}</div>
       <p class="mut sm mt">Điểm lấy từ <b>Thi đua tính điểm</b> (điểm đã duyệt). Team = Phòng, Super Team = Khối (theo Danh sách phòng của Vùng). Ký nhà = căn nhập ở Nhập nhà mới. Chốt nhà = vụ chốt đã ghi nhận.</p></div>`;
   }
-  function anhNho(file) {
-    return new Promise((ok) => { const img = new Image(); img.onload = () => { const s = Math.min(1, 720 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.72)); URL.revokeObjectURL(img.src); }; img.onerror = () => ok(''); img.src = URL.createObjectURL(file); });
-  }
   function vChot() {
     const k = APP.S.tab.chk || 'thang', g = APP.S.tab.chg || 'cn', S = APP.S;
     const L = bangChot(k, g), tienTo = g === 'team' ? 'Phòng ' : g === 'super' ? 'Khối ' : '';
@@ -1080,16 +1077,22 @@
     if (!banThat()) return fCu.nl(d, f);
     const S = APP.S, now = Date.now(), ph = (LIVE.me.phong || '').trim();
     const x = { id: now, ma: 'SD-' + now.toString(36).toUpperCase().slice(-6), dc: d.dc, phuong: d.phuong || '', q: d.q, l: d.l, pl: d.pl, dtd: +d.dtd || 0, dts: +d.dts || 0, ngang: +d.ngang || 0, dai: +d.dai || 0, tang: +d.tang || 0, h: d.h, hem: +d.hem || 0, gia: +d.gia || 0, phi: +d.phi || 0, chu: d.chu || '', sdt: d.sdt || '', ht: d.ht, nb: d.nb || '', note: d.note || '', bv: !!d.bv, by: tenToi(), byId: LIVE.me.id, phong: ph, khoi: khoiCua(ph), day: new Date().toISOString().slice(0, 10), ts: now };
-    S.nl.unshift(x);
-    S.pts.unshift({ id: 'p' + now + Math.random().toString(36).slice(2, 5), ai: tenToi(), vc: 'Nhập nguồn hàng · Ký nhà', d: 5, note: d.dc, st: 'cho', day: new Date().toISOString().slice(0, 10) });
-    APP.save(); f.reset(); render(); toast(x.bv ? '🏆 Đã lưu và đưa lên Bảng vàng · +5 điểm chờ duyệt' : 'Đã lưu căn · +5 điểm chờ duyệt');
+    const hs = [...(f.querySelector('[name=hinh]') || {}).files || []].slice(0, 20);
+    voiDrive(f, async () => {
+      x.hinh = hs.length ? await luuNhieu(hs, 'nha_moi', d.dc) : [];
+      S.nl.unshift(x);
+      S.pts.unshift({ id: 'p' + now + Math.random().toString(36).slice(2, 5), ai: tenToi(), vc: 'Nhập nguồn hàng · Ký nhà', d: 5, note: d.dc, st: 'cho', day: new Date().toISOString().slice(0, 10) });
+      APP.save(); f.reset(); render(); toast(x.bv ? '🏆 Đã lưu và đưa lên Bảng vàng · +5 điểm chờ duyệt' : 'Đã lưu căn · +5 điểm chờ duyệt');
+    });
   };
   FORM.deal = async (d, f) => {
     if (!banThat()) return fCu.deal(d, f);
     const S = APP.S, fl = f.querySelector('[name=img]').files[0], ai = String(d.ai || '').trim(), ph = String(d.ph || '').trim() || phongCua(ai);
     const x = { id: 'vc' + Date.now(), ai, ph, khoi: khoiCua(ph), nha: d.nha, gia: +d.gia || 0, ngay: new Date().toLocaleDateString('vi-VN'), ts: Date.now(), like: 0, msg: d.msg || '', img: '', tt: 'Chúc mừng vụ chốt ' + ai };
-    if (fl) { toast('⏳ Đang thu nhỏ ảnh…'); x.img = await anhNho(fl); }
-    S.deals.unshift(x); APP.save(); f.reset(); render(); toast('🎉 Đã vinh danh vụ chốt!');
+    voiDrive(f, async () => {
+      if (fl) x.img = (await luuNhieu([fl], 'vu_chot', ai))[0];
+      S.deals.unshift(x); APP.save(); f.reset(); render(); toast('🎉 Đã vinh danh vụ chốt!');
+    });
   };
   Object.assign(ACT, {
     dlCt: (i) => moCt(DL.list[+i]),
@@ -1122,6 +1125,126 @@
     bvCopyHet: () => { copy(nlDs().filter((y) => y.bv !== false).map(vlBv).join('\n\n———\n\n')); },
     bvGo: (id) => { const x = (APP.S.nl || []).find((y) => String(y.id) === id); if (x) { x.bv = false; APP.save(); render(); toast('Đã gỡ căn khỏi Bảng vàng'); } }
   });
+
+  /* ================= Lưu hình lên Google Drive RIÊNG của Sổ Đỏ (Di 20/12/2026) =================
+     Cách làm giống app Hoa Vinh: điện thoại gửi thẳng hình lên Drive qua trạm luu-drive.
+     Khảo sát nhà, Nhập nhà mới, Vụ chốt, Kỷ niệm vùng đều lưu vào Drive. */
+  const DRV = (window.SODO_DRIVE = { tt: null, tai: false, ve: null });
+  async function goiDrive(body) {
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch(SB_URL + '/functions/v1/luu-drive', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + ((session && session.access_token) || SB_KEY) },
+      body: JSON.stringify(body)
+    });
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (r.status === 404) throw new Error('Trạm lưu Google Drive chưa được cài trên Supabase Sổ Đỏ');
+    if (!r.ok || !j || j.loi) { const e = new Error((j && j.loi) || 'Trạm Google Drive lỗi (' + r.status + ')'); e.chua = !!(j && j.chua_ket_noi); throw e; }
+    return j;
+  }
+  async function taiTtDrive(ep) {
+    if (!banThat() || DRV.tai || (DRV.tt && !ep)) return;
+    DRV.tai = true;
+    try { DRV.tt = await goiDrive({ viec: 'trang_thai' }); } catch (e) { DRV.tt = { loi: e.message }; }
+    DRV.tai = false; if (APP.S.view === 'ketnoi') render();
+  }
+  const veApp = () => location.origin + location.pathname;
+  /* thu nhỏ hình trước khi gửi (cạnh dài tối đa 2048px) cho nhanh và đỡ tốn chỗ Drive */
+  function nenAnh(file) {
+    if (!/^image\/(jpe?g|png|webp|heic|heif)/i.test(file.type || '')) return Promise.resolve(file);
+    return new Promise((ok) => {
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, 2048 / Math.max(img.width, img.height));
+        if (s === 1 && file.size < 1.5e6) { URL.revokeObjectURL(img.src); ok(file); return; }
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob((b) => { URL.revokeObjectURL(img.src); ok(b && b.size < file.size ? new File([b], String(file.name || 'hinh').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file); }, 'image/jpeg', 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(img.src); ok(file); };
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  const anhDrive = (id) => 'https://drive.google.com/thumbnail?id=' + id + '&sz=w1600';
+  async function luuDrive(file, loai, ten) {
+    const f = await nenAnh(file), ty = f.type || 'image/jpeg';
+    const m = await goiDrive({ viec: 'mo', loai, size: f.size, type: ty, ten: String(ten || '').slice(0, 60) });
+    const res = await new Promise((ok, no) => {
+      const x = new XMLHttpRequest(); x.open('PUT', m.upload_url); x.setRequestHeader('Content-Type', ty);
+      x.onload = () => { if (x.status >= 200 && x.status < 300) { try { ok(JSON.parse(x.responseText)); } catch (e) { ok({}); } } else no(new Error('Google Drive báo lỗi ' + x.status)); };
+      x.onerror = () => no(new Error('Mạng bị ngắt khi gửi hình lên Drive')); x.send(f);
+    });
+    if (!res || !res.id) throw new Error('Google Drive chưa nhận hình');
+    await goiDrive({ viec: 'xong', loai, file_id: res.id });
+    return anhDrive(res.id);
+  }
+  let DRV_DANG = false;
+  async function luuNhieu(files, loai, ten) {
+    const ds = files.filter(Boolean), out = [];
+    for (let k = 0; k < ds.length; k++) { toast('⏳ Đang lưu hình ' + (k + 1) + '/' + ds.length + ' lên Google Drive…'); out.push(await luuDrive(ds[k], loai, ten)); }
+    return out;
+  }
+  const loiDrive = (e) => toast((e && e.chua) ? '⚠️ Google Drive của Sổ Đỏ chưa kết nối. Quản lý vào Kết nối hệ thống bấm “Kết nối Google Drive” nha' : 'Chưa lưu được hình: ' + ((e && e.message) || 'lỗi mạng'));
+  const nutKhoa = (f, on) => { const b = f && f.querySelector('button.btn'); if (b) { b.disabled = on; if (on) { b.dataset.cu = b.textContent; b.textContent = '⏳ Đang lưu hình lên Google Drive…'; } else if (b.dataset.cu) b.textContent = b.dataset.cu; } };
+  async function voiDrive(f, viec) {
+    if (DRV_DANG) { toast('Đang lưu hình, chờ xíu nha'); return; }
+    DRV_DANG = true; nutKhoa(f, true);
+    try { await viec(); } catch (e) { loiDrive(e); } finally { DRV_DANG = false; nutKhoa(f, false); }
+  }
+
+  /* Kết nối Google Drive (quản lý) — Google trả về app với ?code=…&state=sodo-drive:… */
+  {
+    const q = new URLSearchParams(location.search);
+    if (/^sodo-drive:/.test(q.get('state') || '')) {
+      DRV.ve = { code: q.get('code') || '', state: q.get('state'), loi: q.get('error') || '' };
+      try { history.replaceState(null, '', veApp() + location.hash); } catch (e) {}
+      const t0 = Date.now(), cho = setInterval(async () => {
+        if (!banThat()) { if (Date.now() - t0 > 90000) clearInterval(cho); return; }
+        clearInterval(cho); const v = DRV.ve; DRV.ve = null;
+        if (v.loi || !v.code) { toast('Chưa kết nối Google Drive: ' + (v.loi || 'chưa đồng ý cấp quyền')); return; }
+        toast('⏳ Đang hoàn tất kết nối Google Drive…');
+        try { const r = await goiDrive({ viec: 'ket_noi', code: v.code, state: v.state, ve: veApp() }); DRV.tt = null; toast('🎉 Đã kết nối Google Drive ' + (r.email || '')); APP.S.view = 'ketnoi'; render(); taiTtDrive(true); }
+        catch (e) { toast('Chưa kết nối được Google Drive: ' + e.message); }
+      }, 500);
+    }
+  }
+  const vKnDrive = V.ketnoi;
+  V.ketnoi = () => {
+    const h = vKnDrive(); if (!banThat()) return h;
+    taiTtDrive();
+    const t = DRV.tt, ql = QL.includes(LIVE.me.vai_tro);
+    const tt = !t ? '⏳ Đang kiểm tra…' : t.loi ? '⚠️ ' + esc(t.loi) : t.ket_noi ? `✅ Đã kết nối <b>${esc(t.email || '')}</b>${t.loi ? '' : ''}` : '⚪ Chưa kết nối';
+    const nut = ql && t && !t.loi ? (t.co_khoa ? `<button class="btn${t.ket_noi ? ' g' : ''} mt" style="width:100%" data-a="drvKetNoi">${t.ket_noi ? 'Kết nối lại Google Drive' : '🔗 Kết nối Google Drive của Sổ Đỏ'}</button>` : '<p class="mut sm">⚙️ Chưa cài khoá Google (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) trong Supabase Secrets của Sổ Đỏ.</p>') : '';
+    return h + `<div class="in pad"><div class="card"><h3>📁 Google Drive lưu hình</h3><p>${tt}</p><p class="mut sm">Hình ở Khảo sát nhà, Nhập nhà mới, Vụ chốt, Kỷ niệm vùng lưu vào thư mục “Sổ Đỏ Vùng Trung Tâm - Hình anh em” trên Google Drive riêng của Sổ Đỏ.${ql ? ' Khi kết nối, nhớ đăng nhập Gmail Sổ Đỏ Vùng Trung Tâm nha.' : ''}</p>${nut}</div></div>`;
+  };
+  ACT.drvKetNoi = async () => {
+    if (!QL.includes(LIVE.me && LIVE.me.vai_tro)) return toast('Chỉ quản lý mới kết nối Google Drive');
+    try { const r = await goiDrive({ viec: 'bat_dau', ve: veApp() }); location.href = r.url; } catch (e) { toast(e.message); }
+  };
+
+  /* Các ô có tải hình: lưu Drive rồi mới ghi dữ liệu chung */
+  const fDrv = { survey: FORM.survey, kn: FORM.kn };
+  FORM.survey = (d, f) => {
+    if (!banThat()) return fDrv.survey(d, f);
+    const fs = [0, 1, 2].map((i) => f.querySelector(`[name=p${i}]`).files[0]), err = document.getElementById('kserr');
+    if (fs.some((x) => !x)) { if (err) err.textContent = 'Cần đủ 3 ảnh: trước nhà, đường trước nhà và hướng.'; return; }
+    voiDrive(f, async () => {
+      const ph = await luuNhieu(fs, 'khao_sat', d.dc);
+      const S = APP.S, n = new Date(), p2 = (x) => String(x).padStart(2, '0'), day = n.getFullYear() + '-' + p2(n.getMonth() + 1) + '-' + p2(n.getDate());
+      S.surveys.unshift({ id: Date.now(), by: tenToi(), byId: LIVE.me.id, dc: d.dc, q: d.q, h: d.h, nx: d.nx, ph, ok: false, day, t: p2(n.getHours()) + ':' + p2(n.getMinutes()) });
+      S.pts.unshift({ id: 'p' + Date.now() + Math.random().toString(36).slice(2, 5), ai: tenToi(), vc: 'Khảo sát nhà', d: 3, note: d.dc, st: 'cho', day });
+      APP.save(); render(); toast('Đã gửi khảo sát, hình lưu trên Google Drive · +3 điểm (chờ duyệt)');
+    });
+  };
+  FORM.kn = (d, f) => {
+    if (!banThat()) return fDrv.kn(d, f);
+    const fl = f.querySelector('[name=img]').files[0];
+    voiDrive(f, async () => {
+      const src = fl ? (await luuNhieu([fl], 'ky_niem', d.t))[0] : '';
+      APP.S.gal.unshift({ id: 'kn' + Date.now(), t: d.t, y: d.y, st: d.st, c: '#c8102e', src, by: tenToi() });
+      APP.save(); render(); toast('Đã lưu kỷ niệm' + (src ? ', hình trên Google Drive' : ''));
+    });
+  };
 
   const vLocCu = V.loc;
   V.loc = () => { if (banThat()) taiGio(); return vLocCu(); };
