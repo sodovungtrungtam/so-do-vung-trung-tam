@@ -434,21 +434,96 @@
     return `<div class="in pad hvloc">${phanForm()}${phanKq()}</div>${DL.ct ? veCt() : ''}`;
   };
 
+  /* ---------- Chi tiết nhà: y chang app Hoa Vinh City (bỏ Địa chỉ, Đăng bài MXH, lời dặn Zalo theo ý Di) ---------- */
+  const HUONG169=/(đông|tây|nam|bắc)/i,THIEU169=/^\s*(?:hiện\s*)?(?:không|chưa|đang)\s*(?:được\s*)?(?:ghi|rõ|có thông tin|có dữ liệu|đề cập|nêu|cập nhật|xác định|biết)/i;
+  function so169(bk){const t=String(bk&&bk.title||'').replace(/^\s*\([^)]*\)\s*/,'');const m=t.match(/^\s*(?:số\s*)?(\d[0-9A-Za-z\/.\-]*)(?=[\s,(]|$)/iu);if(!m)return [];const g=m[1].replace(/[.\-\/]+$/,'');return [...new Set([g,g.replace(/\./g,'/'),g.replace(/\//g,'.')])]}
+  function sach169(t,bk){try{t=String(t||'');if(!t.trim())return t;const esc169=x=>x.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
+   const nums=bk?so169(bk):[];const duong=String(bk&&bk.location&&bk.location.street||'').replace(/^(mặt phố|mặt tiền|đường|hẻm)\s+/i,'').trim();
+   const ls=t.split('\n').filter(l=>{const i=l.indexOf(':');if(i<=0)return true;const ten=l.slice(0,i),gt=l.slice(i+1);
+    if(/🧭|hướng\s*$/i.test(ten)&&(!HUONG169.test(gt)||THIEU169.test(gt)))return false;if(ten.length<40&&THIEU169.test(gt))return false;return true});
+   const k=ls.findIndex(l=>/📍|^\W*khu vực/i.test(l));
+   if(k>=0){const l=ls[k],i=l.indexOf(':');if(i>0){let gt=l.slice(i+1);
+    for(const n of nums)gt=gt.replace(new RegExp('(?:số\\s*(?:nhà\\s*)?)?(?<![\\d.,/])'+esc169(n)+'(?![\\d.,/]*\\d)','gi'),' ');
+    gt=gt.replace(/(?:số\s*nhà|hẻm|hxh|ngõ|kiệt)\s*\d[\d\/.\-a-z]*/gi,' ').replace(/(?<![\p{L}\d])\d+[a-z]?(?:[.\/\-]\d+[a-z]?)+(?!\d)/giu,' ').replace(/^\s*\d+[a-z]?\s+(?=\p{Lu})/u,' ');
+    if(duong)gt=gt.replace(new RegExp('(?:đường\\s+)?'+esc169(duong)+'\\s*,?','gi'),' ');
+    gt=gt.replace(/\s*,\s*(,\s*)+/g,', ').replace(/^[\s,]+|[\s,]+$/g,'').replace(/\s{2,}/g,' ');
+    ls[k]=l.slice(0,i+1)+' '+gt}}
+   let out=ls.join('\n');
+   if(duong)for(const n of nums)out=out.replace(new RegExp('(?:số\\s*(?:nhà\\s*)?)?(?<![\\d.,/])'+esc169(n)+'\\s+(?=(?:đường\\s+)?'+esc169(duong)+')','gi'),'');
+   return out.replace(/\n{3,}/g,'\n\n')}catch(e){return t}}
+  function dlDep(t){t=String(t||'').replace(/\\r\\n|\\n|\\r/g,'\n').replace(/\\t/g,' ').replace(/\r/g,'').trim();if(!t)return t;
+   if((t.match(/\n/g)||[]).length<3){t=t.replace(/[ \t]*(?:[.;,]\s*)?(?=(?:\p{Extended_Pictographic}|[\u2600-\u27BF])\uFE0F?\s*[A-ZĐÀ-Ỹa-zđà-ỹ0-9])/gu,(m,o)=>o===0?'':'\n').replace(/\n\s*\n/g,'\n')}
+   return t.replace(/^([^\n]+)\n(?!\n)/,'$1\n\n').replace(/\n{3,}/g,'\n\n')}
+  function dlUser(it){const o=it.owner&&typeof it.owner==='object'?it.owner:{};const u=Object.assign({},o,it.user||{});if(!u.full_name)u.full_name=o.full_name||o.name||o.fullname||'';if(!u.avatar)u.avatar=(typeof it.avatar==='string'?it.avatar:(it.avatar&&it.avatar.url))||o.avatar||'';return u}
+  function dlFb(bk){const u=dlUser(bk);const t=String(bk.description||'')+'\n'+String(bk.title||'');let link=u.facebook||'';const m=t.match(/https?:\/\/(?:www\.|m\.)?(?:facebook\.com|fb\.com|fb\.me)\/[^\s)]+/i);if(!link&&m)link=m[0];
+   const n=t.match(/facebook\s*[:：-]\s*([^\n]{2,60})/i);let ten=n?n[1].replace(/https?:\/\/\S+/,'').trim():'';if(/^https?:/i.test(ten))ten='';
+   if(link&&!/^https?:/i.test(link))link='https://facebook.com/'+link.replace(/^@/,'');return {link,ten}}
+  function dlZalo(bk){const u=dlUser(bk);const t=String(bk.description||'');const m=t.match(/zalo[^\d\n]{0,12}((?:\+?84|0)(?:[\s.]?\d){8,10})/i);const p=(u.phone||'')||(m?m[1]:'');return String(p).replace(/[^\d+]/g,'')}
   function veCt() {
-    const c = DL.ct, it = c.bk || c.it || {};
-    const imgs = (Array.isArray(it.images) ? it.images : []).filter((im, i) => !Array.isArray(c.hn) || c.hn[i] !== false);
-    const loc = it.location || {};
-    const dc = [field(loc.street) || field(loc.address), tenQuan(loc.district)].filter(Boolean).join(', ');
-    return `<div class="dlsheet" role="dialog" aria-modal="true" aria-label="Chi tiết căn nhà"><div class="dlbox">
-      <div class="row"><b>${esc(field(it.title) || 'Chi tiết căn nhà')}</b><button class="back" data-a="dlDong" aria-label="Đóng">×</button></div>
-      <div class="row g8">${giaTy(it) ? `<span class="tag r">${esc(giaTy(it))}</span>` : ''}${it.area ? `<span class="tag">${esc(field(it.area))} m²</span>` : ''}${it.transfer_title ? `<span class="tag y">${esc(it.transfer_title)}</span>` : ''}</div>
-      ${dc ? `<p class="sm mt">📍 ${esc(dc)}</p>` : ''}
-      ${imgs.length ? `<div class="dlgal mt">${imgs.slice(0, 20).map((im) => `<a href="${esc(anhUrl(im, 1))}" target="_blank" rel="noopener"><img src="${esc(anhUrl(im))}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`).join('')}</div>` : ''}
-      ${c.tai ? '<p class="mut mt">⏳ AI đang đọc tin và viết mô tả…</p>' : ''}${c.loi ? `<p class="aloi mt">${esc(c.loi)}</p>` : ''}
-      ${c.bai ? `<h3 class="mt">Mô tả AI viết sẵn</h3><div class="card dlbai">${esc(c.bai).replace(/\n/g, '<br>')}</div><div class="row g8"><button class="btn" data-a="dlCopy">📋 Copy mô tả</button><button class="btn g" data-a="dlVietLai"${c.viet ? ' disabled' : ''}>${c.viet ? 'Đang viết…' : '✨ Viết bản khác'}</button></div>` : ''}
-      ${it.description ? `<details class="mt"><summary>Tin gốc trên ĐTK</summary><p class="sm">${esc(String(it.description)).replace(/\n/g, '<br>')}</p></details>` : ''}
+    const c = DL.ct, bk = c.bk || c.it || {}, u = dlUser(bk);
+    const imgs = (Array.isArray(bk.images) ? bk.images : []).map((im, i) => ({ im, i, ok: !c.hn || c.hn[i] !== false }));
+    const nha = imgs.filter((x) => x.ok), an = imgs.length - nha.length;
+    const fb = dlFb(bk), zl = dlZalo(bk), goc = [field(bk.title), bk.description].filter(Boolean).join('\n\n');
+    const nut = `<div class="grid2 mt"><button class="btn cg" data-a="dlCopy">📋 Copy nội dung</button><button class="btn" data-a="dlVietLai"${c.viet ? ' disabled' : ''}>${c.viet ? '✨ AI đang viết…' : '✨ Tạo mới mô tả'}</button></div>
+      <button class="btn dlzalo mt" style="width:100%" data-a="dlShare"${c.shDang ? ' disabled' : ''}>${c.shDang ? '⏳ Đang chuẩn bị ' + nha.length + ' hình…' : '📲 Copy nội dung + Gửi hình lên MXH'}</button>
+      ${c.cu && c.cu.length > 1 ? `<p class="mut sm">Đã có ${c.cu.length} phiên bản mô tả. Bấm “Tạo mới” để AI viết thêm bản khác.</p>` : ''}`;
+    const nd = c.tai ? `<p class="mut sm">✨ AI đang đọc tin, lọc nội dung và hình…</p>`
+      : c.bai ? `<div class="dlnd">${esc(sach169(c.bai, bk))}</div>${nut}`
+      : `<div class="card ann">${c.loi ? esc(c.loi) + '. ' : ''}Chưa có nội dung AI, đang hiện tin gốc.</div><div class="dlnd mt">${esc(goc)}</div>${nut}`;
+    return `<div class="dlsheet" role="dialog" aria-modal="true" aria-label="Chi tiết nhà"><div class="dlbox hvloc">
+      <div class="row"><h2 style="margin:0">🏠 Chi tiết nhà</h2><button class="back" data-a="dlDong" aria-label="Đóng">×</button></div>
+      <b class="dlt mt" style="display:block">${esc(field(bk.title) || 'Tin nhà')}</b>
+      <div class="kicker">Mô tả chi tiết · AI đã lọc</div>${nd}
+      ${!c.tai && c.bai ? `<details class="mt"><summary class="mut sm">Xem tin gốc</summary><div class="dlnd mut">${esc(goc)}</div></details>` : ''}
+      <div class="kicker">Hình ảnh nhà ${nha.length ? '(' + nha.length + ')' : ''}</div>
+      ${c.tai ? '<p class="mut sm">⏳ Đang lọc hình…</p>' : nha.length ? `<div class="dlgal">${nha.map((x) => `<div><img src="${esc(anhUrl(x.im))}" alt="Hình nhà" loading="lazy" referrerpolicy="no-referrer" data-a="dlXem" data-id="${x.i}"><button data-a="dlTai" data-id="${x.i}" aria-label="Tải hình">⬇️</button></div>`).join('')}</div>${an ? `<p class="mut sm">Đã ẩn ${an} hình có số điện thoại, mặt tiền căn nhà hoặc mặt người.</p>` : ''}<button class="btn dlxanhbg mt" style="width:100%" data-a="dlTaiHet"${c.shDang ? ' disabled' : ''}>${c.shDang ? '⏳ Đang chuẩn bị ' + nha.length + ' hình…' : '⬇️ Tải tất cả ' + nha.length + ' hình về máy'}</button>` : '<p class="mut sm">Tin này chưa có hình nhà.</p>'}
+      <div class="kicker">Thông tin khác</div>
+      <div class="dlkv"><div><span>Ngày đăng</span><b>${esc(ago(ngayDang(bk)))}</b></div></div>
+      <div class="kicker">Người ký căn</div>
+      <div class="dlnk">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer">` : '<div class="dlav">👤</div>'}<div style="flex:1;min-width:0"><b>${esc(u.full_name || 'Chưa rõ tên')}</b>${u.dept ? `<div class="mut sm">🏢 ${esc(u.dept)}</div>` : ''}
+        ${fb.link || fb.ten ? `<div class="mut sm">📘 ${fb.link ? `<a href="${esc(fb.link)}" target="_blank" rel="noopener">${esc(fb.ten || 'Facebook')}</a>` : esc(fb.ten)}</div>` : ''}
+        ${zl ? `<div class="mut sm">💬 <a href="https://zalo.me/${esc(zl.replace(/^\+?84/, '0'))}" target="_blank" rel="noopener">Zalo ${esc(zl)}</a></div>` : ''}</div></div>
     </div></div>`;
   }
+
+  /* Hình: tải thẳng, không được thì nhờ trạm, cuối cùng qua wsrv.nl (giống Hoa Vinh v195) */
+  async function taiBlob(url) {
+    try { const r = await fetch(url, { mode: 'cors' }); if (r.ok) { const b = await r.blob(); if (b.size) return b; } } catch (e) {}
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch(SB_URL + '/functions/v1/dtk-tim-nha', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + ((session && session.access_token) || SB_KEY) }, body: JSON.stringify({ viec: 'anh', url }) });
+      if (r.ok && /^image\//.test(r.headers.get('content-type') || '')) { const b = await r.blob(); if (b.size) return b; }
+    } catch (e) {}
+    if (/^https?:\/\//i.test(url)) {
+      try { const r = await fetch('https://wsrv.nl/?url=' + encodeURIComponent(url) + '&w=1600&we&output=jpg&q=85', { mode: 'cors' }); if (r.ok && /^image\//.test(r.headers.get('content-type') || '')) { const b = await r.blob(); if (b.size) return b; } } catch (e) {}
+    }
+    throw new Error('Không tải được hình');
+  }
+  async function nhe(b) {
+    try {
+      if (!b || !/^image\//.test(b.type || 'image/')) return null;
+      const bm = await createImageBitmap(b), k = Math.min(1, 1280 / Math.max(bm.width, bm.height));
+      const cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
+      cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); try { bm.close(); } catch (e) {}
+      const o = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.8)); return o && o.size ? o : null;
+    } catch (e) { return null; }
+  }
+  function luuTep(f) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+  async function chuanBiHinh(c, chi) {
+    const bk = c.bk || c.it || {}, ten = String(bk.id || 'nha').slice(0, 20);
+    const ds = (bk.images || []).map((im, i) => ({ im, i })).filter((x) => (!c.hn || c.hn[x.i] !== false) && (chi == null || x.i === chi)).slice(0, 30);
+    if (!ds.length) return [];
+    if (chi == null && c.shf && c.shf.length) return c.shf;
+    if (chi == null) { c.shDang = true; render(); } else toast('⏳ Đang tải hình…');
+    const files = [];
+    await Promise.all(ds.map(async (x, k) => { try { const b = await taiBlob(anhUrl(x.im, 1)); const g = await nhe(b); files[k] = new File([g || b], `sodo-${ten}-${x.i + 1}.jpg`, { type: 'image/jpeg' }); } catch (e) {} }));
+    const ok = files.filter(Boolean);
+    if (chi == null) { c.shDang = false; c.shf = ok; if (DL.ct === c) render(); }
+    return ok;
+  }
+  const coChiaSeTep = (f) => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: f.slice(0, 1) })); } catch (e) { return false; } };
+  const chep = (t) => navigator.clipboard ? navigator.clipboard.writeText(t).then(() => true, () => false) : Promise.resolve(false);
+  const baiCua = (c) => { const bk = c.bk || c.it || {}; return c.bai ? sach169(c.bai, bk) : [field(bk.title), bk.description].filter(Boolean).join('\n\n'); };
 
   Object.assign(ACT, {
     dlTim: () => timDtk(false),
@@ -473,21 +548,40 @@
       try {
         const r = await tram({ viec: 'chi_tiet', id: it.id || it._id });
         if (DL.ct !== c) return;
-        c.bk = Object.assign({}, it, (r && r.bk) || {}); c.bai = (r && r.bai_ai) || ''; c.hn = r && r.hinh_nha;
+        c.bk = Object.assign({}, it, (r && r.bk) || {}); c.bai = dlDep((r && r.bai_ai) || ''); c.hn = r && r.hinh_nha;
       } catch (e) { c.loi = e.message; }
       c.tai = false; if (DL.ct === c) render();
     },
     dlVietLai: async () => {
       const c = DL.ct; if (!c || c.viet) return;
+      const bk = c.bk || c.it || {};
+      c.cu = c.cu.length ? c.cu : [c.bai || [field(bk.title), bk.description].filter(Boolean).join('\n\n')];
       c.viet = true; render();
       try {
-        c.cu.push(c.bai);
-        const r = await tram({ viec: 'viet_lai', id: c.bk.id || c.bk._id, cu: c.cu });
-        if (r && r.bai_ai) c.bai = r.bai_ai;
-      } catch (e) { toast(e.message); }
+        const r = await tram({ viec: 'viet_lai', id: bk.id || bk._id, cu: c.cu });
+        if (DL.ct !== c) return;
+        if (r && r.bai_ai) { c.bai = dlDep(r.bai_ai); c.cu.push(c.bai); toast('✨ Đã có mô tả mới'); }
+      } catch (e) { toast(e.message || 'AI đang bận, thử lại nha'); }
       c.viet = false; if (DL.ct === c) render();
     },
-    dlCopy: () => { const c = DL.ct; if (!c) return; navigator.clipboard.writeText(c.bai).then(() => toast('Đã copy mô tả, dán lên Facebook/Zalo nhé'), () => toast('Không copy được, giữ ngón tay để chọn chữ')); }
+    dlCopy: () => { const c = DL.ct; if (!c) return; chep(baiCua(c)).then((ok) => toast(ok ? '📋 Đã copy nội dung' : 'Không copy được, giữ ngón tay để chọn chữ')); },
+    dlShare: async () => {
+      const c = DL.ct; if (!c || c.shDang) return;
+      const text = baiCua(c); await chep(text);
+      const f = await chuanBiHinh(c);
+      if (!f.length) { if (navigator.share) navigator.share({ text }).catch(() => {}); else toast('📋 Đã copy nội dung (chưa tải được hình)'); return; }
+      if (!coChiaSeTep(f)) { f.forEach((x, k) => setTimeout(() => luuTep(x), k * 400)); toast('Máy chưa gửi được nhiều hình: đã tải ' + f.length + ' hình về máy và copy sẵn bài viết'); return; }
+      try { await navigator.share({ files: f.slice(0, 10) }); toast('✅ Đã gửi hình. Mở khung chat vừa gửi, nhấn giữ ô nhập tin → Dán bài viết nha', 6000); }
+      catch (e) { if (!e || e.name !== 'AbortError') toast('✅ ' + f.length + ' hình đã sẵn sàng. Bấm nút xanh lần nữa để mở bảng chia sẻ nha'); }
+    },
+    dlTaiHet: async () => {
+      const c = DL.ct; if (!c || c.shDang) return;
+      const f = await chuanBiHinh(c);
+      if (!f.length) { toast('Chưa tải được hình, thử lại sau nha'); return; }
+      f.forEach((x, k) => setTimeout(() => luuTep(x), k * 400)); toast('Đã tải ' + f.length + ' hình về máy 📥');
+    },
+    dlTai: async (i) => { const c = DL.ct; if (!c) return; const f = await chuanBiHinh(c, +i); if (f.length) { luuTep(f[0]); toast('Đã tải hình về máy 📥'); } else toast('Chưa tải được hình, thử lại sau nha'); },
+    dlXem: (i) => { const c = DL.ct, im = c && (c.bk || c.it).images[+i]; if (im) window.open(anhUrl(im, 1), '_blank', 'noopener'); }
   });
 
   /* Lọc nhà mẫu: thêm lối sang Lọc nhà ĐTK */
