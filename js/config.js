@@ -13,7 +13,7 @@
 window.SODO_CONFIG = {
   supabase: {
     url: 'https://fjmpqingpneansfdgixk.supabase.co', // VD: 'https://abcdxyz.supabase.co'
-    publishableKey: ''  // VD: 'sb_publishable_...'
+    publishableKey: 'sb_publishable_xkmN5j7NeAMRb-3kuIHNNg_7HXeU3nk' // VD: 'sb_publishable_...'
   },
   // Tên các "trạm" Edge Function trên Supabase (đổi nếu đặt tên khác)
   functions: {
