@@ -59,6 +59,7 @@
     }
     box.hidden = false;
     document.body.classList.add('khoa');
+    if (LIVE.dangMo) { box.innerHTML = `<div class="acard amo"><div class="alogo">SỔ ĐỎ · VÙNG TRUNG TÂM</div><p class="mut sm">⏳ Đang mở app…</p></div>`; return; }
     const loi = LIVE.loi ? `<p class="aloi" role="alert">${esc(LIVE.loi)}</p>` : '';
     const ban = LIVE.ban ? ' disabled' : '';
     const dk = LIVE.che === 'reg';
@@ -600,9 +601,12 @@
 
   /* ---------- Khởi động ---------- */
   if (!sb) return;
+  /* Máy đã lưu phiên đăng nhập thì chỉ hiện "Đang mở app…" trong lúc kiểm tra, không hiện nhầm trang đăng nhập */
+  try { LIVE.dangMo = Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k)); } catch (e) {}
   veAuth();
   (async () => {
-    try { vaoApp(await taiToi()); } catch (e) { LIVE.loi = loiVi(e); veAuth(); }
+    try { const m = await taiToi(); LIVE.dangMo = false; vaoApp(m); } catch (e) { LIVE.dangMo = false; LIVE.loi = loiVi(e); veAuth(); }
+    if (LIVE.dangMo) { LIVE.dangMo = false; veAuth(); }
   })();
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { LIVE.me = null; veAuth(); } });
 })();
