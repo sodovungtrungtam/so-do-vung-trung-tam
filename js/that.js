@@ -274,7 +274,7 @@
     DL.tcTai = true;
     try { DL.tc = await tram({ viec: 'tuy_chon' }); DL.tcLoi = ''; } catch (e) { DL.tcLoi = e.message; }
     DL.tcTai = false;
-    if (APP.S.view === 'dtk') render();
+    if (APP.S.view === 'dtk' || APP.S.view === 'loc') render();
   }
   function docForm() {
     document.querySelectorAll('[data-dl]').forEach((e) => { DL.f[e.dataset.dl] = e.value; });
@@ -340,7 +340,7 @@
         ${F('Diện tích từ (m²)', `<input data-dl="d0" inputmode="decimal" value="${esc(f.d0)}">`)}${F('Diện tích đến (m²)', `<input data-dl="d1" inputmode="decimal" value="${esc(f.d1)}">`)}
         ${(tc.sort || []).length ? F('Sắp xếp', `<select data-dl="sort">${o(tc.sort.map((s, i) => [i, s.title]), f.sort)}</select>`) : ''}</div>
         ${DL.tcLoi ? `<p class="aloi">${esc(DL.tcLoi)}</p>` : ''}${pv}
-        <div class="row g8"><button class="btn"${DL.tai ? ' disabled' : ''}>${DL.tai && !DL.list.length ? '⏳ Đang lọc…' : '🔎 Lọc nhà ĐTK'}</button><button type="button" class="btn g" data-a="dlXoa">Xóa bộ lọc</button></div>
+        <div class="row g8"><button class="btn"${DL.tai ? ' disabled' : ''}>${DL.tai && !DL.list.length ? '⏳ Đang tìm…' : '🔎 Tìm kiếm'}</button><button type="button" class="btn g" data-a="dlXoa">Xóa bộ lọc</button></div>
       </form>${head}${loi}<div class="list mt">${ds}</div>${rong}${them}</div>${DL.ct ? veCt() : ''}`;
   };
 
@@ -391,8 +391,10 @@
   });
 
   /* Lọc nhà mẫu: thêm lối sang Lọc nhà ĐTK */
+  /* Đã đăng nhập: màn Lọc nhà là nhà thật ĐTK, bỏ nhà mẫu. Xem thử bản mẫu thì vẫn giữ nhà mẫu. */
   const vLoc = V.loc;
-  V.loc = () => vLoc().replace('<div class="in pad">', `<div class="in pad"><button class="card dlgo" data-a="go" data-id="dtk"><b>🏠 Lọc nhà thật từ Đại Thế Kỷ</b><span class="mut sm">Kho ĐTK cập nhật mỗi 10 phút, AI hiểu câu nói của khách</span></button>`);
+  const banThat = () => !!(sb && LIVE.me && LIVE.me.trang_thai === 'hoat_dong');
+  V.loc = () => banThat() ? V.dtk() : vLoc().replace('<div class="in pad">', `<div class="in pad"><button class="card dlgo" data-a="go" data-id="dtk"><b>🏠 Lọc nhà thật từ Đại Thế Kỷ</b><span class="mut sm">Kho ĐTK cập nhật mỗi 10 phút, AI hiểu câu nói của khách</span></button>`);
 
   /* Kết nối hệ thống: thêm tài khoản đang đăng nhập + nút đăng xuất */
   const vKn = V.ketnoi;
