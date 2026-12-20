@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sổ Đỏ Vùng Trung Tâm</title>
+<meta name="claude:search" content="App nội bộ cho một vùng môi giới nhà đất: vinh danh vụ chốt, bảng vàng quảng cáo nhà, chăm khách 5 vòng, lọc nhà thông minh bằng câu nói, chat, lịch dạng lưới. Giao diện điện thoại đỏ và vàng, đổi vai trò từ Chủ tịch tới Cộng tác viên. Giống một app CRM bất động sản.">
+<meta name="description" content="App nội bộ Vùng Sổ Đỏ Trung Tâm: vinh danh, bảng vàng quảng cáo nhà, chăm khách 5 vòng, lọc nhà, chat, lịch.">
+<meta name="theme-color" content="#c8102e">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800;900&family=Oswald:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top"><div class="in">
+  <button class="logo" data-a="go" data-id="home"><svg class="seal" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="ly" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fffbd0"/><stop offset=".6" stop-color="#ffe233"/><stop offset="1" stop-color="#f5b800"/></radialGradient></defs><circle cx="50" cy="50" r="49" fill="#1e7fd8"/><circle cx="50" cy="50" r="42" fill="#fff"/><circle cx="50" cy="50" r="40" fill="#24a03a"/><circle cx="50" cy="50" r="34" fill="#fff"/><circle cx="50" cy="50" r="32" fill="#e3141f"/><circle cx="50" cy="50" r="27" fill="url(#ly)"/><text x="50" y="57.5" text-anchor="middle" font-family="Oswald,Impact,sans-serif" font-weight="700" font-size="20" textLength="44" lengthAdjust="spacingAndGlyphs" fill="#e3141f" stroke="#fff" stroke-width=".8" paint-order="stroke">SỔ ĐỎ</text></svg><span class="lt"><small class="gt2">Sổ Đỏ</small><span class="gt2">Trung Tâm</span></span></button>
+  <select id="role" aria-label="Vai trò">
+    <option value="ct">Chủ tịch</option>
+    <option value="gdv">Giám đốc vùng</option>
+    <option value="tkv">Trưởng khu vực</option>
+    <option value="sep">Sếp phòng</option>
+    <option value="tl">Trợ lý</option>
+    <option value="cg">Chuyên gia</option>
+    <option value="ctv">Cộng tác viên</option>
+  </select>
+</div></header>
+<div class="tick" data-a="go" data-id="tb" role="marquee" aria-label="Thông báo vùng"><div class="trk" id="trk"></div></div>
+<div id="rem" hidden></div>
+
+<main id="main"><div class="in pad"><p>Đang mở app vùng…</p></div></main>
+
+<nav class="bot">
+  <button data-a="go" data-id="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Trang chủ</button>
+  <button data-a="go" data-id="loc"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>Lọc nhà</button>
+  <button data-a="go" data-id="ck"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11l2 2 4-4"/></svg>Chăm khách</button>
+  <button data-a="go" data-id="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>
+  <button data-a="go" data-id="lich"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Lịch</button>
+</nav>
+<div id="toast" role="status"></div>
+
+<!-- Thư viện Supabase (chỉ dùng khi đã điền khóa trong js/config.js) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
+<script src="js/config.js" defer></script>
+<script src="js/integrations.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
