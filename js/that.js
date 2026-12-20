@@ -79,7 +79,7 @@
       <button class="btn g" data-a="tkDoi">Dùng Gmail khác</button>`;
     } else if (LIVE.buoc === 'ma') {
       than = `<h2>Nhập mã 6 số</h2><p class="mut sm">Mã vừa gửi tới <b>${esc(LIVE.gmail)}</b>. Không thấy thì xem thư mục Spam/Quảng cáo nhé.</p>
-      <form class="form" data-f="tkMa">${F('Mã trong Gmail', '<input name="ma" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="7" required autofocus placeholder="••••••">')}${loi}<button class="btn"${ban}>${LIVE.ban ? 'Đang kiểm tra…' : dk ? 'Xác nhận đăng ký' : 'Đăng nhập'}</button></form>
+      <form class="form" data-f="tkMa">${F('Mã trong Gmail', '<input name="ma" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="12" required autofocus placeholder="••••••">')}${loi}<button class="btn"${ban}>${LIVE.ban ? 'Đang kiểm tra…' : dk ? 'Xác nhận đăng ký' : 'Đăng nhập'}</button></form>
       <div class="row mt"><button class="lk2" data-a="tkGuiLai"${ban}>Gửi lại mã</button><button class="lk2" data-a="tkDoi">Đổi Gmail khác</button></div>`;
     } else {
       than = `<div class="atab" role="tablist"><button role="tab" aria-selected="${!dk}" class="${dk ? '' : 'on'}" data-a="tkChe" data-id="login">Đăng nhập</button><button role="tab" aria-selected="${dk}" class="${dk ? 'on' : ''}" data-a="tkChe" data-id="reg">Đăng ký mới</button></div>
@@ -157,7 +157,7 @@
     }),
     tkMa: (d) => lam(async () => {
       const ma = String(d.ma || '').replace(/\D/g, '');
-      if (ma.length !== 6) throw new Error('Mã gồm đúng 6 số nhé.');
+      if (ma.length < 6 || ma.length > 10) throw new Error('Mã gồm 6 số trong Gmail nhé.');
       const { error } = await sb.auth.verifyOtp({ email: LIVE.gmail, token: ma, type: 'email' });
       if (error) {
         if (error.status === 429) throw error;
