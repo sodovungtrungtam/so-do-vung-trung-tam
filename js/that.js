@@ -466,7 +466,7 @@
     const nha = imgs.filter((x) => x.ok), an = imgs.length - nha.length;
     const fb = dlFb(bk), zl = dlZalo(bk), goc = [field(bk.title), bk.description].filter(Boolean).join('\n\n');
     const nut = `<div class="grid2 mt"><button class="btn cg" data-a="dlCopy">📋 Copy nội dung</button><button class="btn" data-a="dlVietLai"${c.viet ? ' disabled' : ''}>${c.viet ? '✨ AI đang viết…' : '✨ Tạo mới mô tả'}</button></div>
-      <button class="btn dlzalo mt" style="width:100%" data-a="dlShare"${c.shDang ? ' disabled' : ''}>${c.shDang ? '⏳ Đang tải hình…' : c.sanSang ? '📲 Gửi ' + Object.keys(c.tep || {}).length + ' hình lên MXH (đã sẵn sàng)' : '📲 Copy nội dung + Gửi hình lên MXH'}</button>
+      <button class="btn dlzalo mt" style="width:100%" data-a="dlShare"${c.shDang ? ' disabled' : ''}>${dlNhanShare(c, nha.length)}</button>
       ${c.cu && c.cu.length > 1 ? `<p class="mut sm">Đã có ${c.cu.length} phiên bản mô tả. Bấm “Tạo mới” để AI viết thêm bản khác.</p>` : ''}`;
     const nd = c.tai ? `<p class="mut sm">✨ AI đang đọc tin, lọc nội dung và hình…</p>`
       : c.bai ? `<div class="dlnd">${esc(sach169(c.bai, bk))}</div>${nut}`
@@ -477,7 +477,7 @@
       <div class="kicker">Mô tả chi tiết · AI đã lọc</div>${nd}
       ${!c.tai && c.bai ? `<details class="mt"><summary class="mut sm">Xem tin gốc</summary><div class="dlnd mut">${esc(goc)}</div></details>` : ''}
       <div class="kicker">Hình ảnh nhà ${nha.length ? '(' + nha.length + ')' : ''}</div>
-      ${c.tai ? '<p class="mut sm">⏳ Đang lọc hình…</p>' : nha.length ? `<div class="dlgal">${nha.map((x) => `<div><img src="${esc(anhUrl(x.im))}" alt="Hình nhà" loading="lazy" referrerpolicy="no-referrer" data-a="dlXem" data-id="${x.i}"><button data-a="dlTai" data-id="${x.i}" aria-label="Tải hình">⬇️</button></div>`).join('')}</div>${an ? `<p class="mut sm">Đã ẩn ${an} hình có số điện thoại, mặt tiền căn nhà hoặc mặt người.</p>` : ''}<button class="btn dlxanhbg mt" style="width:100%" data-a="dlTaiHet"${c.shDang ? ' disabled' : ''}>${c.shDang ? '⏳ Đang chuẩn bị ' + nha.length + ' hình…' : '⬇️ Tải tất cả ' + nha.length + ' hình về máy'}</button>` : '<p class="mut sm">Tin này chưa có hình nhà.</p>'}
+      ${c.tai ? '<p class="mut sm">⏳ Đang lọc hình…</p>' : nha.length ? `<div class="dlgal">${nha.map((x) => `<div><img src="${esc(anhUrl(x.im))}" alt="Hình nhà" loading="lazy" referrerpolicy="no-referrer" data-a="dlXem" data-id="${x.i}"><button data-a="dlTai" data-id="${x.i}" aria-label="Tải hình">⬇️</button></div>`).join('')}</div>${an ? `<p class="mut sm">Đã ẩn ${an} hình có số điện thoại, mặt tiền căn nhà hoặc mặt người.</p>` : ''}<button class="btn dlxanhbg mt" style="width:100%" data-a="dlTaiHet"${c.shDang ? ' disabled' : ''}>${dlNhanTai(c, nha.length)}</button>` : '<p class="mut sm">Tin này chưa có hình nhà.</p>'}
       <div class="kicker">Thông tin khác</div>
       <div class="dlkv"><div><span>Ngày đăng</span><b>${esc(ago(ngayDang(bk)))}</b></div></div>
       <div class="kicker">Người ký căn</div>
@@ -487,56 +487,69 @@
     </div></div>`;
   }
 
-  /* Hình: tải thẳng, không được thì nhờ trạm, cuối cùng qua wsrv.nl (giống Hoa Vinh v195) */
-  async function taiBlob(url) {
-    try { const r = await fetch(url, { mode: 'cors' }); if (r.ok) { const b = await r.blob(); if (b.size) return b; } } catch (e) {}
-    try {
-      const { data: { session } } = await sb.auth.getSession();
-      const r = await fetch(SB_URL + '/functions/v1/dtk-tim-nha', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + ((session && session.access_token) || SB_KEY) }, body: JSON.stringify({ viec: 'anh', url }) });
-      if (r.ok && /^image\//.test(r.headers.get('content-type') || '')) { const b = await r.blob(); if (b.size) return b; }
-    } catch (e) {}
-    if (/^https?:\/\//i.test(url)) {
-      try { const r = await fetch('https://wsrv.nl/?url=' + encodeURIComponent(url) + '&w=1600&we&output=jpg&q=85', { mode: 'cors' }); if (r.ok && /^image\//.test(r.headers.get('content-type') || '')) { const b = await r.blob(); if (b.size) return b; } } catch (e) {}
-    }
-    throw new Error('Không tải được hình');
-  }
-  async function nhe(b) {
-    try {
-      if (!b || !/^image\//.test(b.type || 'image/')) return null;
-      const bm = await createImageBitmap(b), k = Math.min(1, 1280 / Math.max(bm.width, bm.height));
-      const cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
-      cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); try { bm.close(); } catch (e) {}
-      const o = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.8)); return o && o.size ? o : null;
-    } catch (e) { return null; }
-  }
-  function luuTep(f) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
-  async function chuanBiHinh(c, chi) {
-    const bk = c.bk || c.it || {}, ten = String(bk.id || 'nha').slice(0, 20);
-    const ds = (bk.images || []).map((im, i) => ({ im, i })).filter((x) => (!c.hn || c.hn[x.i] !== false) && (chi == null || x.i === chi)).slice(0, 30);
-    if (!ds.length) return [];
-    c.tep = c.tep || {};
-    const thieu = ds.filter((x) => !c.tep[x.i]);
-    if (thieu.length) {
-      if (chi == null) { c.shDang = true; c.shSo = 0; c.shTong = ds.length - thieu.length; render(); } else toast('⏳ Đang tải hình…');
-      /* tải từng nhóm 3 hình, mỗi hình thử 2 lần (bản lớn rồi bản nhỏ) để không bị chặn khi tải dồn 10 hình một lúc */
-      const mot = async (x) => {
-        for (const url of [anhUrl(x.im, 1), anhUrl(x.im)].filter((v, k, a) => v && a.indexOf(v) === k)) {
-          for (let lan = 0; lan < 2; lan++) {
-            try { const b = await taiBlob(url); const g = await nhe(b); c.tep[x.i] = new File([g || b], `sodo-${ten}-${x.i + 1}.jpg`, { type: 'image/jpeg' }); return; }
-            catch (e) { await new Promise((ok) => setTimeout(ok, 600)); }
-          }
-        }
-      };
-      const hang = thieu.slice();
-      await Promise.all([0, 1, 2].map(async () => { while (hang.length) { await mot(hang.shift()); if (chi == null) { c.shTong++; if (DL.ct === c) { const b = document.querySelector('[data-a=dlShare]'); if (b) b.textContent = '⏳ Đang tải hình ' + c.shTong + '/' + ds.length + '…'; } } } }));
-      if (chi == null) { c.shDang = false; if (DL.ct === c) render(); }
-    }
-    const ok = ds.map((x) => c.tep[x.i]).filter(Boolean);
-    if (chi == null && ok.length < ds.length) toast('Tải được ' + ok.length + '/' + ds.length + ' hình. Bấm lại để tải tiếp các hình còn thiếu nha');
-    return ok;
-  }
-  const coChiaSeTep = (f) => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: f.slice(0, 1) })); } catch (e) { return false; } };
-  const chep = (t) => navigator.clipboard ? navigator.clipboard.writeText(t).then(() => true, () => false) : Promise.resolve(false);
+  /* ---------- Gửi hình / tải hình: bê nguyên code app Hoa Vinh City (v53 → v195) ---------- */
+  function chepNgay(t){let ok=false;try{const e=document.createElement('textarea');e.value=t;e.setAttribute('readonly','');e.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.appendChild(e);e.focus();e.select();try{e.setSelectionRange(0,t.length)}catch(x){}ok=document.execCommand('copy');e.remove()}catch(x){}
+   try{navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{})}catch(x){}return ok}
+  function copy(t){try{navigator.clipboard.writeText(t).then(()=>toast('Đã chép, dán vào Zalo hoặc Facebook nhé'),()=>toast('Máy chưa cho chép, giữ tay vào chữ để chép'))}catch(e){toast('Máy chưa cho chép')}}
+  async function dlAnhTram(url){const {data:{session}}=await sb.auth.getSession();const r=await fetch(SB_URL+'/functions/v1/dtk-tim-nha',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+((session&&session.access_token)||SB_KEY)},body:JSON.stringify({viec:'anh',url})});
+   if(!r.ok||!(r.headers.get('content-type')||'').startsWith('image/'))throw new Error('Không tải được hình');return await r.blob()}
+  /* Sổ Đỏ thêm: hình lỗi thì thử lại 1 lần (kho hình ĐTK hay chặn khi tải dồn) */
+  async function dlBlob(url){try{return await dlBlob1(url)}catch(e){await new Promise(o=>setTimeout(o,700));return await dlBlob1(url)}}
+  async function dlBlob1(url){try{const r=await fetch(url,{mode:'cors'});if(r.ok){const b=await r.blob();if(b.size)return b}}catch(e){}
+   try{const b=await dlAnhTram(url);if(b instanceof Blob&&b.size)return b}catch(e){}
+   if(/^https?:\/\//i.test(url)){try{const r=await fetch('https://wsrv.nl/?url='+encodeURIComponent(url)+'&w=1600&we&output=jpg&q=85',{mode:'cors'});
+    if(r.ok&&/^image\//.test(r.headers.get('content-type')||'')){const b=await r.blob();if(b.size)return b}}catch(e){}}
+   throw new Error('Không tải được hình')}
+  async function dlNhe(b){try{if(!b||!/^image\//.test(b.type||'image/'))return null;const bm=await createImageBitmap(b);const k=Math.min(1,1280/Math.max(bm.width,bm.height));
+   const cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);try{bm.close()}catch(e){}
+   const o=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.8));return o&&o.size?o:null}catch(e){return null}}
+  async function dlChuanBi(c){if(c.shf&&c.shf.length)return c.shf;const bk=c.bk||c.it||{};
+   const list=(bk.images||[]).map((im,i)=>({im,i})).filter(x=>!c.hn||c.hn[x.i]!==false).slice(0,30);if(!list.length)return [];
+   c.shDang=true;render();const files=[];const ten=String(bk.id||'nha').slice(0,20);
+   /* Sổ Đỏ thêm: tải 3 hình một lúc thay vì dồn hết */
+   const hang=list.map((x,k)=>[x,k]);const mot=async(x,k)=>{try{const b=await dlBlob(anhUrl(x.im,true));const t=/^image\//.test(b.type)?b.type:'image/jpeg';const ext=(t.split('/')[1]||'jpg').replace('jpeg','jpg');
+    const g=await dlNhe(b);files[k]=g?new File([g],`sodo-${ten}-${x.i+1}.jpg`,{type:'image/jpeg'}):new File([b],`sodo-${ten}-${x.i+1}.${ext}`,{type:t})}catch(e){}};
+   await Promise.all([0,1,2].map(async()=>{while(hang.length){const [x,k]=hang.shift();await mot(x,k)}}));
+   c.shDang=false;c.shf=files.filter(Boolean);c.shLoi195=!c.shf.length;c.shi=0;c.ti=0;c.lo=c.lo||(/iP(hone|ad|od)/.test(navigator.userAgent)?30:10);render();return c.shf}
+  const laIOS=()=>{try{return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}catch(e){return false}};
+  function dlCoChiaSeTep(f){try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:f.slice(0,1)}))}catch(e){return false}}
+  async function dlGuiDot(c,key,text,tuDong){const f=c.shf;if((c[key]||0)>=f.length)c[key]=0;const i=c[key]||0,lo=c.lo||10;const dot=f.slice(i,i+lo);
+   let d=text&&i===0?{files:dot,text}:{files:dot};try{if(!navigator.canShare(d))d={files:dot}}catch(e){d={files:dot}}
+   try{await navigator.share(d)}catch(e){if(e&&e.name==='AbortError')return 'huy';if(tuDong){render();return 'cho'}
+    if(lo>1&&dot.length>1){c.lo=Math.max(1,Math.floor(Math.min(lo,dot.length)/2));render();toast('Điện thoại chưa nhận '+dot.length+' hình một lúc. Bấm lại, app gửi '+c.lo+' hình mỗi đợt nhé')}
+    else toast('Chưa mở được bảng chia sẻ ('+((e&&e.name)||'lỗi')+'), bấm lại nhé');return 'loi'}
+   c[key]=i+dot.length;render();return c[key]<f.length?'con':'xong'}
+  function dlLuu(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+  async function dlTaiNhieu(list){const c=DL.ct;const bk=(c&&(c.bk||c.it))||{};const ten=String(bk.id||'nha').slice(0,20);
+   toast('⏳ Đang tải '+list.length+' hình…');const files=[];
+   for(const x of list){try{const b=await dlBlob(anhUrl(x.im,true));const ext=(b.type.split('/')[1]||'jpg').replace('jpeg','jpg');files.push(new File([b],`sodo-${ten}-${x.i+1}.${ext}`,{type:b.type||'image/jpeg'}))}catch(e){}}
+   if(!files.length){toast('Chưa tải được hình, thử lại sau nha');return}
+   try{if(laIOS()&&navigator.canShare&&navigator.canShare({files})){await navigator.share({files});return}}catch(e){if(e&&e.name==='AbortError')return}
+   files.forEach((f,k)=>setTimeout(()=>dlLuu(f,f.name),k*400));toast('Đã tải '+files.length+' hình về máy 📥')}
+  function dlNhanTai(c,n){if(c.shDang)return '⏳ Đang chuẩn bị '+n+' hình…';const f=c.shf;if(!laIOS())return '⬇️ Tải tất cả '+n+' hình về máy';if(!f||!f.length||!c.taiSan)return '⬇️ Tải tất cả '+n+' hình về máy';
+   const lo=c.lo||10,i=c.ti||0,con=f.length-i;if(con<=0)return '⬇️ Lưu lại '+f.length+' hình';const k=Math.min(lo,con);
+   return f.length<=lo?'📥 Lưu '+f.length+' hình vào máy (bấm để mở)':(i===0?'📥 Lưu đợt 1 ('+k+'/'+f.length+' hình)':'📥 Lưu tiếp '+k+' hình (còn '+con+'/'+f.length+')')}
+  function dlNhanShare(c,n){if(c.shDang)return '⏳ Đang chuẩn bị '+n+' hình…';const f=c.shf;if(!f||!f.length)return '📲 Copy nội dung + Gửi hình lên MXH';
+   const lo=c.lo||10,i=c.shi||0,con=f.length-i;if(con<=0)return '📲 Copy nội dung + Gửi hình lên MXH';
+   const k=Math.min(lo,con);if(f.length<=lo)return '📲 Copy nội dung + Gửi hình lên MXH';
+   return i===0?'📲 Copy nội dung + Gửi hình lên MXH (đợt 1: '+k+'/'+f.length+' hình)':'📲 Gửi tiếp '+k+' hình (còn '+con+'/'+f.length+')'}
+  const dlShare=async()=>{const c=DL.ct;if(!c||c.shDang)return;const text=baiCua(c);
+   chepNgay(text);
+   const daCo=!!(c.shf&&c.shf.length);const f=await dlChuanBi(c);
+   if(!f.length){if(c.shLoi195){toast('Chưa tải được hình của căn này (kho hình ĐTK đang chặn). Bài viết đã chép sẵn, bấm lại sau ít phút nha');return}
+    if(navigator.share){navigator.share({text}).catch(()=>{})}else copy(text);return}
+   if(!dlCoChiaSeTep(f)){f.forEach((x,k)=>setTimeout(()=>dlLuu(x,x.name),k*400));toast('Máy chưa hỗ trợ gửi nhiều hình: đã tải '+f.length+' hình về máy và chép sẵn bài viết');return}
+   const kq=await dlGuiDot(c,'shi','',!daCo);
+   if(kq==='cho')toast('✅ '+f.length+' hình đã sẵn sàng. Bấm nút xanh lần nữa để mở Zalo nhé');
+   else if(kq==='con')toast('Đã gửi '+c.shi+'/'+f.length+' hình. Bấm nút xanh để gửi tiếp vào cùng chỗ nhé');
+   else if(kq==='xong'){render();toast('✅ Đã gửi hình. Mở khung chat vừa gửi, nhấn giữ ô Nhập tin nhắn → Dán bài viết nhé')}};
+  const dlTaiHet=async()=>{const c=DL.ct;if(!c||c.shDang)return;const daCo=!!(c.shf&&c.shf.length);const f=await dlChuanBi(c);
+   if(!f.length){toast('Chưa tải được hình, thử lại sau nha');return}
+   if(!laIOS()||!dlCoChiaSeTep(f)){f.forEach((x,k)=>setTimeout(()=>dlLuu(x,x.name),k*400));toast('Đã tải '+f.length+' hình về máy 📥');return}
+   c.taiSan=true;const kq=await dlGuiDot(c,'ti','',!daCo);
+   if(kq==='cho')toast('✅ '+f.length+' hình đã sẵn sàng. Bấm nút xanh lá lần nữa, chọn “Lưu '+f.length+' hình ảnh” nhé');
+   else if(kq==='con')toast('Đã lưu '+c.ti+'/'+f.length+' hình. Bấm tiếp để lưu phần còn lại nhé');
+   else if(kq==='xong')toast('✅ Xong. Chọn “Lưu hình ảnh” trong bảng chia sẻ là hình vào Ảnh của máy nhé')};
   const baiCua = (c) => { const bk = c.bk || c.it || {}; return c.bai ? sach169(c.bai, bk) : [field(bk.title), bk.description].filter(Boolean).join('\n\n'); };
 
   Object.assign(ACT, {
@@ -578,25 +591,10 @@
       } catch (e) { toast(e.message || 'AI đang bận, thử lại nha'); }
       c.viet = false; if (DL.ct === c) render();
     },
-    dlCopy: () => { const c = DL.ct; if (!c) return; chep(baiCua(c)).then((ok) => toast(ok ? '📋 Đã copy nội dung' : 'Không copy được, giữ ngón tay để chọn chữ')); },
-    dlShare: async () => {
-      const c = DL.ct; if (!c || c.shDang) return;
-      const text = baiCua(c); await chep(text); c.sanSang = false;
-      const f = await chuanBiHinh(c);
-      if (!f.length) { if (navigator.share) navigator.share({ text }).catch(() => {}); else toast('📋 Đã copy nội dung (chưa tải được hình)'); return; }
-      if (!coChiaSeTep(f)) { f.forEach((x, k) => setTimeout(() => luuTep(x), k * 400)); toast('Máy chưa gửi được nhiều hình: đã tải ' + f.length + ' hình về máy và copy sẵn bài viết'); return; }
-      let d = { files: f.slice(0, 30) };
-      try { if (!navigator.canShare(d)) d = { files: f.slice(0, 10) }; } catch (e) {}
-      try { await navigator.share(d); toast('✅ Đã gửi ' + d.files.length + ' hình. Mở khung chat vừa gửi, nhấn giữ ô nhập tin → Dán bài viết nha'); }
-      catch (e) { if (!e || e.name !== 'AbortError') { c.sanSang = true; render(); toast('✅ ' + f.length + ' hình đã sẵn sàng. Bấm nút xanh lần nữa để gửi nha'); } }
-    },
-    dlTaiHet: async () => {
-      const c = DL.ct; if (!c || c.shDang) return;
-      const f = await chuanBiHinh(c);
-      if (!f.length) { toast('Chưa tải được hình, thử lại sau nha'); return; }
-      f.forEach((x, k) => setTimeout(() => luuTep(x), k * 400)); toast('Đã tải ' + f.length + ' hình về máy 📥');
-    },
-    dlTai: async (i) => { const c = DL.ct; if (!c) return; const f = await chuanBiHinh(c, +i); if (f.length) { luuTep(f[0]); toast('Đã tải hình về máy 📥'); } else toast('Chưa tải được hình, thử lại sau nha'); },
+    dlCopy: () => { const c = DL.ct; if (!c) return; copy(baiCua(c)); },
+    dlShare: () => dlShare(),
+    dlTaiHet: () => dlTaiHet(),
+    dlTai: (v) => { const c = DL.ct, im = c && (c.bk || c.it).images[+v]; if (im) dlTaiNhieu([{ im, i: +v }]); },
     dlXem: (i) => { const c = DL.ct, im = c && (c.bk || c.it).images[+i]; if (im) window.open(anhUrl(im, 1), '_blank', 'noopener'); }
   });
 
