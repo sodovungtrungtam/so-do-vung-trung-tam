@@ -30,7 +30,7 @@ const FOLDER = "application/vnd.google-apps.folder";
 const TEN_GOC = "Sổ Đỏ Vùng Trung Tâm - Hình anh em";
 const APP_URL = env("APP_URL") || "https://sodovungtrungtam.github.io/so-do-vung-trung-tam/";
 const APP_ORIGIN = new URL(APP_URL).origin;
-const LOAI: Record<string, string> = { khao_sat: "Khảo sát nhà", nha_moi: "Nhập nhà mới", vu_chot: "Vụ chốt", ky_niem: "Kỷ niệm vùng" };
+const LOAI: Record<string, string> = { khao_sat: "Khảo sát nhà", nha_moi: "Nhập nhà mới", vu_chot: "Vụ chốt", ky_niem: "Kỷ niệm vùng", chat: "Chat và nhóm Rập rình", thong_bao: "Thông báo vùng" };
 const SCOPE = "https://www.googleapis.com/auth/drive.file openid email";
 
 type Db = ReturnType<typeof createClient>;
