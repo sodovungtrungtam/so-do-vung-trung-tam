@@ -442,5 +442,5 @@ const remChk=()=>{const d=new Date(),dn=DAYS[d.getDay()],m=d.getHours()*60+d.get
 remChk();setInterval(remChk,30000);
 const tick=()=>setTimeout(()=>{if(S.view==='home')render();tick()},(slot()+1)*SLOT-Date.now()+500);tick();
 /* Cầu nối cho js/that.js (bản thật: đăng nhập Gmail, Lọc nhà ĐTK) */
-window.SODO_APP={get S(){return S},V,ACT,FORM,MODS,ACC,IC,ROLES,render,toast,esc,F};
+window.SODO_APP={get S(){return S},V,ACT,FORM,MODS,ACC,IC,ROLES,render,toast,esc,F,PH,PERS,save};
 }

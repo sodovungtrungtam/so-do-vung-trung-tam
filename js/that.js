@@ -100,6 +100,7 @@
       const r = $1('#role');
       if (r) { r.value = m.vai_tro; r.hidden = !QL.includes(m.vai_tro); }
       render();
+      batDauVung();
     }
     veAuth();
   }
@@ -603,6 +604,121 @@
   const vLoc = V.loc;
   const banThat = () => !!(sb && LIVE.me && LIVE.me.trang_thai === 'hoat_dong');
   V.loc = () => banThat() ? V.dtk() : vLoc().replace('<div class="in pad">', `<div class="in pad"><button class="card dlgo" data-a="go" data-id="dtk"><b>🏠 Lọc nhà thật từ Đại Thế Kỷ</b><span class="mut sm">Kho ĐTK cập nhật mỗi 10 phút, AI hiểu câu nói của khách</span></button>`);
+
+
+  /* ---------- Dữ liệu chung của Vùng trên Supabase (bản thật) ----------
+     Khảo sát, điểm thi đua, rập rình, khách, nhà mới, góp ý, vụ chốt, thông báo và danh sách phòng
+     lưu trong bảng vung_du_lieu (mỗi mục 1 dòng). Máy tự gửi thay đổi lên và tự lấy dữ liệu mới về. */
+  const LOAI_VUNG = ['surveys', 'pts', 'alerts', 'clients', 'nl', 'fb', 'deals', 'notices'];
+  const VUNG = (window.SODO_VUNG = { san: false, cu: {}, dangGui: false, nhanSu: [] });
+  const maCua = (loai, it) => {
+    if (loai === 'ph') return String(it.ma || it.p);
+    if (it.id != null) return String(it.id);
+    if (!it._ma) Object.defineProperty(it, '_ma', { value: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), enumerable: true, writable: true });
+    return it._ma;
+  };
+  const dsCua = (loai) => (loai === 'ph' ? APP.PH : APP.S[loai] || []);
+  const anhChup = (loai) => { const m = {}; for (const it of dsCua(loai)) m[maCua(loai, it)] = JSON.stringify(it); return m; };
+  function tinhPhong() {
+    const ns = VUNG.nhanSu;
+    for (const k of Object.keys(APP.PERS)) delete APP.PERS[k];
+    for (const u of ns) if (u.ho_ten && u.phong) APP.PERS[u.ho_ten] = u.phong;
+    for (const p of APP.PH) {
+      const cua = ns.filter((u) => (u.phong || '').trim().toLowerCase() === String(p.p).trim().toLowerCase());
+      p.cg = cua.filter((u) => u.vai_tro === 'cg').length;
+      p.ctv = cua.filter((u) => u.vai_tro === 'ctv').length;
+      p.ns = cua.length;
+      if (!Array.isArray(p.kh) || p.kh.length !== 6) p.kh = [0, 0, 0, 0, 0, 0];
+    }
+  }
+  async function taiVung() {
+    const [{ data, error }, ns] = await Promise.all([
+      sb.from('vung_du_lieu').select('loai,ma,du_lieu,tao_luc').order('tao_luc', { ascending: false }).limit(5000),
+      sb.from('nguoi_dung').select('id,ho_ten,vai_tro,phong,trang_thai').eq('trang_thai', 'hoat_dong')
+    ]);
+    if (error) throw error;
+    VUNG.nhanSu = (ns && ns.data) || [];
+    const nhom = {}; for (const l of LOAI_VUNG.concat('ph')) nhom[l] = [];
+    for (const r of data || []) if (nhom[r.loai]) { const it = r.du_lieu || {}; if (r.loai !== 'ph' && it.id == null) it._ma = r.ma; nhom[r.loai].push(it); }
+    for (const l of LOAI_VUNG) APP.S[l] = nhom[l];
+    const ph = nhom.ph.sort((a, b) => String(a.ma || a.p).localeCompare(String(b.ma || b.p), 'vi'));
+    APP.PH.length = 0; APP.PH.push(...ph);
+    tinhPhong();
+    for (const l of LOAI_VUNG.concat('ph')) VUNG.cu[l] = anhChup(l);
+    VUNG.san = true;
+    try { APP.save(); } catch (e) {}
+  }
+  async function guiVung() {
+    if (!VUNG.san || VUNG.dangGui) return;
+    VUNG.dangGui = true;
+    try {
+      for (const l of LOAI_VUNG.concat('ph')) {
+        if (l === 'ph' && !QL.includes(LIVE.me && LIVE.me.vai_tro)) continue;
+        const moi = anhChup(l), cu = VUNG.cu[l] || {};
+        const len = Object.keys(moi).filter((m) => moi[m] !== cu[m]).map((m) => ({ loai: l, ma: m, du_lieu: JSON.parse(moi[m]) }));
+        const xoa = Object.keys(cu).filter((m) => !(m in moi));
+        if (len.length) { const { error } = await sb.from('vung_du_lieu').upsert(len, { onConflict: 'loai,ma' }); if (error) throw error; }
+        if (xoa.length) { const { error } = await sb.from('vung_du_lieu').delete().eq('loai', l).in('ma', xoa); if (error) throw error; }
+        VUNG.cu[l] = moi;
+        if (l === 'ph' && (len.length || xoa.length)) tinhPhong();
+      }
+      VUNG.loi = '';
+    } catch (e) { if (VUNG.loi !== e.message) { VUNG.loi = e.message; toast('Chưa lưu được lên máy chủ: ' + loiVi(e)); } }
+    VUNG.dangGui = false;
+  }
+  const dangGo = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
+  async function lamMoiVung() {
+    if (!VUNG.san || document.hidden) return;
+    await guiVung();
+    const truoc = JSON.stringify(LOAI_VUNG.map((l) => VUNG.cu[l]).concat([VUNG.cu.ph]));
+    try { await taiVung(); } catch (e) { return; }
+    const sau = JSON.stringify(LOAI_VUNG.map((l) => VUNG.cu[l]).concat([VUNG.cu.ph]));
+    if (truoc !== sau && !dangGo() && !DL.ct) render();
+  }
+  async function batDauVung() {
+    if (VUNG.batDau) return; VUNG.batDau = true;
+    try { await taiVung(); render(); } catch (e) { VUNG.batDau = false; toast('Chưa tải được dữ liệu Vùng: ' + loiVi(e)); return; }
+    setInterval(guiVung, 2000);
+    setInterval(lamMoiVung, 45000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) lamMoiVung(); });
+  }
+
+  /* Quản lý vận hành: thêm mục Danh sách phòng thật (quản lý thêm / sửa / xoá) */
+  const vOps = V.ops;
+  V.ops = () => {
+    let h = vOps();
+    if (!banThat()) return h;
+    h = h.replace('số liệu mẫu cộng với khách đang chăm trên app', 'nhân sự lấy từ tài khoản đã duyệt (theo tên phòng khai lúc đăng ký), khách lấy từ Chăm khách trên app');
+    const ql = QL.includes(LIVE.me && LIVE.me.vai_tro), sua = VUNG.suaPh;
+    const ds = APP.PH.map((p) => `<div class="row sm" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(p.p)}</b> · ${esc(p.ma || '')} · ${esc(p.khoi || '')}<br><span class="mut">TP ${esc(p.tp || '—')} · ${esc(p.kv || '')} · mục tiêu ${Number(p.kpi || 0).toLocaleString('vi-VN')} tr</span></span>${ql ? `<span class="row g8"><button class="mini" data-a="phSua" data-id="${esc(p.ma || p.p)}">Sửa</button><button class="mini" data-a="phXoa" data-id="${esc(p.ma || p.p)}">Xoá</button></span>` : ''}</div>`).join('');
+    const v = sua || {};
+    const form = ql ? `<form class="form mt" data-f="phLuu"><h3 style="margin:0 0 8px">${sua ? 'Sửa phòng ' + esc(v.p) : 'Thêm phòng'}</h3><div class="fg">
+      ${F('Tên phòng', `<input name="p" required value="${esc(v.p || '')}" placeholder="VD: Hoa Sen">`)}${F('Mã phòng', `<input name="ma" required value="${esc(v.ma || '')}" placeholder="VD: HS01"${sua ? ' readonly' : ''}>`)}
+      ${F('Khối', `<select name="khoi">${['Khối A', 'Khối B'].map((k) => `<option${v.khoi === k ? ' selected' : ''}>${k}</option>`).join('')}</select>`)}${F('Trưởng phòng', `<input name="tp" value="${esc(v.tp || '')}">`)}
+      ${F('Khu vực', `<input name="kv" value="${esc(v.kv || '')}" placeholder="VD: KV1 · Sếp Văn">`)}${F('Mục tiêu doanh số tháng (triệu)', `<input name="kpi" inputmode="numeric" value="${esc(v.kpi != null ? v.kpi : '')}">`)}</div>
+      <div class="row g8"><button class="btn">${sua ? 'Lưu phòng' : 'Thêm phòng'}</button>${sua ? '<button type="button" class="btn g" data-a="phHuy">Huỷ</button>' : ''}</div></form>` : '';
+    const the = `<h2>Danh sách phòng của Vùng</h2><div class="card">${ds || '<p class="mut sm">Chưa có phòng nào.' + (ql ? ' Thêm phòng đầu tiên ở dưới nha.' : ' Quản lý Vùng sẽ thêm danh sách phòng.') + '</p>'}${form}</div>`;
+    const i = h.indexOf('<h2>Nhân sự & khách theo phòng</h2>');
+    return i >= 0 ? h.slice(0, i) + the + h.slice(i) : h + the;
+  };
+  Object.assign(FORM, {
+    phLuu: (d) => {
+      const ma = String(d.ma || '').trim(), p = String(d.p || '').trim(); if (!ma || !p) return;
+      const cu = APP.PH.find((x) => String(x.ma || x.p) === ma);
+      if (!VUNG.suaPh && cu) { toast('Mã phòng ' + ma + ' đã có rồi'); return; }
+      const o = Object.assign(cu || { kh: [0, 0, 0, 0, 0, 0], cg: 0, ctv: 0, ns: 0 }, { p, ma, khoi: d.khoi || 'Khối A', tp: String(d.tp || '').trim(), kv: String(d.kv || '').trim(), kpi: Number(String(d.kpi || '0').replace(/[^\d]/g, '')) || 0 });
+      if (!cu) APP.PH.push(o);
+      VUNG.suaPh = null; tinhPhong(); APP.save(); render(); toast('Đã lưu phòng ' + p);
+    }
+  });
+  Object.assign(ACT, {
+    phSua: (ma) => { VUNG.suaPh = APP.PH.find((x) => String(x.ma || x.p) === ma) || null; render(); },
+    phHuy: () => { VUNG.suaPh = null; render(); },
+    phXoa: (ma, el) => {
+      if (el.dataset.chac !== '1') { el.dataset.chac = '1'; el.textContent = 'Bấm lần nữa để xoá'; setTimeout(() => { if (el.isConnected) { el.dataset.chac = ''; el.textContent = 'Xoá'; } }, 4000); return; }
+      const i = APP.PH.findIndex((x) => String(x.ma || x.p) === ma); if (i >= 0) APP.PH.splice(i, 1); APP.save(); render(); toast('Đã xoá phòng');
+    }
+  });
 
   /* Kết nối hệ thống: thêm tài khoản đang đăng nhập + nút đăng xuất */
   const vKn = V.ketnoi;
