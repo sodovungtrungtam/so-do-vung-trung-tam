@@ -99,7 +99,9 @@
       APP.S.role = m.vai_tro;
       ROLES[m.vai_tro].n = m.ho_ten;
       const r = $1('#role');
-      if (r) { r.value = m.vai_tro; r.hidden = !QL.includes(m.vai_tro); }
+      /* Di 25/12/2026: chỉ tài khoản Admin được đổi vai trò ở góc trên; người khác chỉ thấy vai trò của mình */
+      const laAdmin = String(m.gmail || '').toLowerCase() === 'sodovungtrungtam@gmail.com';
+      if (r) { r.value = m.vai_tro; r.hidden = false; r.disabled = !laAdmin; r.title = laAdmin ? 'Admin: xem app theo vai trò khác' : 'Vai trò của bạn'; }
       render();
       batDauVung();
     }

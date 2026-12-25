@@ -433,7 +433,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;FORM[
 document.addEventListener('input',e=>{const k=e.target.dataset.flt;if(k){S.f[k]=e.target.value;fillH();save()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.matches('[data-ph]')&&t.files[0]){const l=t.closest('label');l.style.backgroundImage=`url(${URL.createObjectURL(t.files[0])})`;l.classList.add('on')}
  if(t.name==='att'){const n=$('#attn');if(n)n.textContent=t.files[0]?'Đính kèm: '+t.files[0].name:'Bấm + để gửi ảnh, sổ, giấy tờ.'}
- if(e.target.id==='role'){S.role=e.target.value;S.tab.lo='';render();toast('Đang xem với vai trò '+RN[S.role])}});
+ if(e.target.id==='role'){if(e.target.disabled)return;S.role=e.target.value;S.tab.lo='';render();toast('Đang xem với vai trò '+RN[S.role])}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('g[data-a]'))e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));if(e.key==='Enter'&&e.target.matches('label.btn'))e.target.querySelector('input')?.click()});
 $('#role').value=S.role;
 render();

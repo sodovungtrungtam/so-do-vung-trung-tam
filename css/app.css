@@ -22,7 +22,7 @@ input,select,textarea{font:inherit;font-size:16px;min-height:44px;width:100%;pad
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;line-height:1.15;background:none;border:0;color:#fff;padding:0}
 .logo small{display:block;font-weight:600;font-size:13px;color:#ffd44d}.logo .lt{display:grid;white-space:nowrap;font:900 clamp(21px,6vw,30px)/1 'Playfair Display',Georgia,serif;text-transform:uppercase;text-align:left}.logo .lt small{font-size:13px;letter-spacing:.12em;margin-bottom:2px}
 .seal{width:48px;height:48px;flex:none;filter:drop-shadow(0 2px 4px #0005)}
-.top select{width:auto;max-width:34vw;min-height:40px;background:#ffffff1f;color:#fff;border:1px solid #ffffff55;font-size:15px;border-radius:99px;padding-inline:14px}.top option{color:#1b1416}
+.top select{width:auto;max-width:34vw;min-height:40px;background:#ffffff1f;color:#fff;border:1px solid #ffffff55;font-size:15px;border-radius:99px;padding-inline:14px}.top option{color:#1b1416}.top select:disabled{opacity:1;cursor:default;appearance:none;-webkit-appearance:none;background-image:none;padding-inline:14px;text-align:center}
 
 .gt2,.hero h1,.hb h3,.ftx h2{font-family:'Playfair Display',Georgia,serif;font-weight:900;text-transform:uppercase;letter-spacing:.01em;background:linear-gradient(180deg,#fffbe0 0%,#ffe27a 35%,#f2b705 60%,#c98a00 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5c0714b0)}
 h2,.sub h1{font-family:'Playfair Display',Georgia,serif;font-weight:900;color:light-dark(#9e0b23,#ffd44d);letter-spacing:0}
