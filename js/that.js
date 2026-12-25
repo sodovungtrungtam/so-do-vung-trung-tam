@@ -1043,13 +1043,24 @@
     if (g === 'team') return xepHang(pts, (p) => phongCua(p.ai), (p) => +p.d || 0);
     if (g === 'super') return xepHang(pts, (p) => khoiCua(phongCua(p.ai)), (p) => +p.d || 0);
     if (g === 'ky') return xepHang(nl, (x) => x.by, () => 1);
-    return xepHang(dl, (d) => d.ai, () => 1);
+    return boChot(dl, 'cn');
+  }
+  /* Di 25/12/2026: vụ chốt ghi 4 người (TP CTV, TP Chuyên gia, CTV, Chuyên gia).
+     Mỗi người có tên trong vụ được tính 1 vụ; Team/Super Team tính 1 vụ cho mỗi phòng/khối có người tham gia. */
+  const VAI_CHOT = [['tpctv', 'Trưởng phòng CTV'], ['tpcg', 'Trưởng phòng Chuyên gia'], ['ctv', 'CTV'], ['cg', 'Chuyên gia']];
+  const nguoiChot = (d) => (Array.isArray(d.nguoi) && d.nguoi.length ? d.nguoi : (d.ai ? [{ ten: d.ai, ph: d.ph || phongCua(d.ai) }] : []));
+  function boChot(dl, g) {
+    const o = [];
+    for (const d of dl) {
+      const ng = nguoiChot(d);
+      const keys = g === 'cn' ? ng.map((n) => n.ten) : g === 'team' ? ng.map((n) => n.ph || phongCua(n.ten)) : ng.map((n) => khoiCua(n.ph || phongCua(n.ten)) || (d.nguoi ? '' : d.khoi));
+      for (const k of new Set(keys.filter(Boolean))) o.push({ k, gia: 0 });
+    }
+    return xepHang(o, (x) => x.k, () => 1);
   }
   function bangChot(k, g) {
     const t0 = batDauKy(k), dl = (APP.S.deals || []).filter((d) => dealTs(d) >= t0);
-    if (g === 'cn') return xepHang(dl, (d) => d.ai, () => 1);
-    if (g === 'team') return xepHang(dl, (d) => d.ph || phongCua(d.ai), () => 1);
-    return xepHang(dl, (d) => d.khoi || khoiCua(d.ph || phongCua(d.ai)), () => 1);
+    return boChot(dl, g);
   }
   const viTat = (n) => String(n).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(-2).join('').toUpperCase();
   function veBxh(L, dv, tien, tienTo) {
@@ -1073,8 +1084,8 @@
     const ten = [...new Set(VUNG.nhanSu.map((u) => u.ho_ten).filter(Boolean))];
     return `<div class="in pad"><div class="honf"><div class="hft"><div class="tabs">${KY.map(([v, l]) => `<button class="${v === k ? 'on' : ''}" data-a="tab" data-k="chk" data-id="${v}">${l}</button>`).join('')}</div></div>
       <div class="hcat">${[['cn', '⭐ Cá nhân'], ['team', '👥 Team'], ['super', '🏢 Super Team']].map(([c, l]) => `<button class="${c === g ? 'on' : ''}" data-a="tab" data-k="chg" data-id="${c}">${l}</button>`).join('')}</div><h3>🤝 Top 10 nhiều vụ chốt nhất</h3><p class="bxhky">${esc(KY.find((x) => x[0] === k)[1])}</p>${veBxh(L, 'vụ', true, tienTo)}</div>
-      <h2>Các vụ chốt</h2><div class="list">${ds.map((d) => { const i = S.deals.indexOf(d); return `<div class="card deal">${d.img ? `<img class="dimg" src="${esc(d.img)}" alt="Vụ chốt ${esc(d.ai)}">` : ''}<span class="tag y">${esc(luiNgay(dealTs(d)) || d.ngay || '')}</span><h3 class="mt">${esc(d.tt || 'Chúc mừng ' + d.ai)}</h3><div class="mut sm">${esc(d.ai)}${d.ph ? ' · phòng ' + esc(d.ph) : ''}${d.khoi ? ' · khối ' + esc(d.khoi) : ''}</div>${d.nha ? `<p>${esc(d.nha)}</p>` : ''}${d.msg ? `<details><summary>Lời chúc mừng</summary>${String(d.msg).split(/\n\s*\n/).map((x) => `<p>${esc(x)}</p>`).join('')}</details>` : ''}<div class="row"><span class="price">${d.gia ? gTy(d.gia) + ' tỷ' : ''}</span><button class="btn g" data-a="like" data-id="${i}">Chúc mừng · ${d.like || 0}</button></div></div>`; }).join('') || '<div class="card mut">Chưa có vụ chốt nào được ghi nhận.</div>'}</div>
-      ${ghi ? `<h2>Ghi nhận vụ chốt mới</h2><form class="card form" data-f="deal"><div class="fg">${F('Người chốt', `<input name="ai" list="vcTen" required><datalist id="vcTen">${ten.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`)}${F('Phòng (Team)', `<input name="ph" list="vcPh" placeholder="Để trống: lấy phòng của người chốt"><datalist id="vcPh">${APP.PH.map((p) => `<option value="${esc(p.p)}">`).join('')}</datalist>`)}${F('Giá (tỷ)', '<input name="gia" type="number" step="0.01" required>')}</div>${F('Căn nhà', '<input name="nha" required placeholder="Loại nhà, đường, quận">')}${F('Lời chúc mừng', '<textarea name="msg" rows="3"></textarea>')}${F('Ảnh vinh danh', '<input name="img" type="file" accept="image/*">')}<button class="btn">Vinh danh vụ chốt</button></form>` : ''}</div>`;
+      <h2>Các vụ chốt</h2><div class="list">${ds.map((d) => { const i = S.deals.indexOf(d); return `<div class="card deal">${d.img ? `<img class="dimg" src="${esc(d.img)}" alt="Vụ chốt ${esc(d.ai)}">` : ''}<span class="tag y">${esc(luiNgay(dealTs(d)) || d.ngay || '')}</span><h3 class="mt">${esc(d.tt || 'Chúc mừng ' + d.ai)}</h3>${Array.isArray(d.nguoi) && d.nguoi.length ? `<div class="sm">${d.nguoi.map((n) => `<div>${esc(n.vt)}: <b>${esc(n.ten)}</b>${n.ph ? ' <span class="mut">· phòng ' + esc(n.ph) + '</span>' : ''}</div>`).join('')}</div>` : `<div class="mut sm">${esc(d.ai)}${d.ph ? ' · phòng ' + esc(d.ph) : ''}${d.khoi ? ' · khối ' + esc(d.khoi) : ''}</div>`}${d.nha ? `<p>${esc(d.nha)}</p>` : ''}${d.msg ? `<details><summary>Lời chúc mừng</summary>${String(d.msg).split(/\n\s*\n/).map((x) => `<p>${esc(x)}</p>`).join('')}</details>` : ''}<div class="row"><span class="price">${d.gia ? gTy(d.gia) + ' tỷ' : ''}</span><button class="btn g" data-a="like" data-id="${i}">Chúc mừng · ${d.like || 0}</button></div></div>`; }).join('') || '<div class="card mut">Chưa có vụ chốt nào được ghi nhận.</div>'}</div>
+      ${ghi ? `<h2>Ghi nhận vụ chốt mới</h2><form class="card form" data-f="deal"><datalist id="vcTen">${ten.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>${VAI_CHOT.map(([n, l]) => F(l, `<input name="${n}" list="vcTen" placeholder="Chọn hoặc gõ tên">`)).join('')}${F('Thêm hình ảnh', '<input name="img" type="file" accept="image/*">')}<button class="btn">Vinh danh vụ chốt</button></form>` : ''}</div>`;
   }
 
   /* ---------- gắn vào app ---------- */
@@ -1100,10 +1111,13 @@
   };
   FORM.deal = async (d, f) => {
     if (!banThat()) return fCu.deal(d, f);
-    const S = APP.S, fl = f.querySelector('[name=img]').files[0], ai = String(d.ai || '').trim(), ph = String(d.ph || '').trim() || phongCua(ai);
-    const x = { id: 'vc' + Date.now(), ai, ph, khoi: khoiCua(ph), nha: d.nha, gia: +d.gia || 0, ngay: new Date().toLocaleDateString('vi-VN'), ts: Date.now(), like: 0, msg: d.msg || '', img: '', tt: 'Chúc mừng vụ chốt ' + ai };
+    const S = APP.S, fl = f.querySelector('[name=img]').files[0];
+    const nguoi = VAI_CHOT.map(([n, l]) => { const ten = String(d[n] || '').trim(); return ten ? { vai: n, vt: l, ten, ph: phongCua(ten) } : null; }).filter(Boolean);
+    if (!nguoi.length) return toast('Điền ít nhất 1 người trong vụ chốt nha');
+    const ai = nguoi.map((n) => n.ten).join(', '), ph = (nguoi[0] || {}).ph || '';
+    const x = { id: 'vc' + Date.now(), ai, nguoi, ph, khoi: khoiCua(ph), ngay: new Date().toLocaleDateString('vi-VN'), ts: Date.now(), like: 0, img: '', tt: 'Chúc mừng vụ chốt' };
     voiDrive(f, async () => {
-      if (fl) x.img = (await luuNhieu([fl], 'vu_chot', ai))[0];
+      if (fl) x.img = (await luuNhieu([fl], 'vu_chot', nguoi[0].ten))[0];
       S.deals.unshift(x); APP.save(); f.reset(); render(); toast('🎉 Đã vinh danh vụ chốt!');
     });
   };
