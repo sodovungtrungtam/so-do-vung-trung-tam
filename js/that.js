@@ -101,6 +101,7 @@
       const r = $1('#role');
       /* Di 25/12/2026: chỉ tài khoản Admin được đổi vai trò ở góc trên; người khác chỉ thấy vai trò của mình */
       const laAdmin = String(m.gmail || '').toLowerCase() === 'sodovungtrungtam@gmail.com';
+      const ra = $1('#tkRa'); if (ra) ra.hidden = false;
       if (r) { r.value = m.vai_tro; r.hidden = false; r.disabled = !laAdmin; r.title = laAdmin ? 'Admin: xem app theo vai trò khác' : 'Vai trò của bạn'; }
       render();
       batDauVung();
@@ -1717,7 +1718,7 @@
       const dn = THU[new Date().getDay()], nhom = nhomLich(me.vai_tro), lich = (S.sched || []).filter((x) => x.day === dn && (x.ai === 'u:' + me.id || x.ai === nhom)).sort((a, b) => String(a.gio).localeCompare(String(b.gio)));
       const cl = khachToi().filter((c) => c.v < 5), lanh = cl.filter((c) => ngayChua(c) >= 3).sort((a, b) => ngayChua(b) - ngayChua(a)), cc = khachToi().filter((c) => { const d = ccCon(c); return d !== null && d >= 0 && d <= 7; });
       const dong = (a, b, c) => `<div class="wr"><b>${a}</b><span>${b}</span>${c || ''}</div>`;
-      const cho = laQL() ? (S.pts || []).filter((p) => p.st === 'cho').length : 0, gy = laQL() ? (S.fb || []).filter((f) => f.st === 'Mới').length : 0;
+      const cho = laQL() ? (S.pts || []).filter((p) => p.st === 'cho').length : 0, gy = 0;
       const viec = `<h2>Việc hôm nay của bạn</h2><div class="wk">
         <div class="card wb"><h3>Lịch hôm nay · ${dn}</h3>${lich.length ? lich.slice(0, 4).map((x) => dong(esc(x.gio), esc(x.vc), x.nhac ? `<small>nhắc ${x.nhac}’</small>` : '')).join('') : '<p class="mut sm">Chưa có lịch hôm nay.</p>'}<button class="lk2" data-a="go" data-id="lich">Mở thời gian biểu</button></div>
         <div class="card wb${lanh.length ? ' warn' : ''}"><h3>Khách lâu chưa tương tác</h3>${cl.length ? (lanh.length ? lanh.slice(0, 4).map((c) => dong(`<em class="bad">${ngayChua(c)} ngày</em>`, esc(c.ten) + ' · ' + STG_SD[c.v].split(' · ')[0], `<button class="mini" data-a="touch" data-id="${esc(String(c.id))}">Đã gọi</button>`)).join('') : '<p class="mut sm">Khách nào cũng được chăm trong 3 ngày qua.</p>') : '<p class="mut sm">Chưa có khách nào.</p>'}<button class="lk2" data-a="go" data-id="ck">Mở chăm khách</button></div>
@@ -1736,6 +1737,23 @@
   V.gy = () => (banThat() ? vGy() : vGyCu());
   V.phong = () => (banThat() ? vPhong() : vPhongCu());
   V.home = () => (banThat() ? homeThat(vHomeCu()) : vHomeCu());
+  /* Di 25/12/2026: bỏ ô Kết nối hệ thống và Góp ý app khỏi trang chủ (mọi vai trò).
+     Google Drive vẫn chạy như cũ. Thẻ tài khoản + nút Đăng xuất chuyển xuống cuối trang chủ;
+     riêng Admin còn lối nhỏ vào trang kết nối để kết nối lại Drive khi cần. */
+  for (const k of ['ketnoi', 'gy']) { const i = MODS.findIndex((m) => m[0] === k); if (i >= 0) MODS.splice(i, 1); }
+  const ADMIN_GMAIL = 'sodovungtrungtam@gmail.com';
+  const laAdminToi = () => String((LIVE.me && LIVE.me.gmail) || '').toLowerCase() === ADMIN_GMAIL;
+  const theTk = () => `<div class="card mt"><div class="row"><div><b>${esc(tenToi())}</b><div class="mut sm">${esc(LIVE.me.gmail || '')} · ${esc(VT[LIVE.vaiThat || LIVE.me.vai_tro] || '')}${LIVE.me.phong ? ' · phòng ' + esc(LIVE.me.phong) : ''}</div></div><button class="btn g" data-a="tkOut">Đăng xuất</button></div>${laAdminToi() ? '<div class="row g8 mt"><button class="mini" data-a="go" data-id="ketnoi">⚙️ Kết nối hệ thống (chỉ Admin)</button></div>' : ''}<p class="mut sm">Mỗi tài khoản chỉ dùng trên 1 thiết bị. Đăng xuất để đổi sang máy khác.</p></div>`;
+  const vHomeThat = V.home;
+  V.home = () => { const h = vHomeThat(); if (!banThat()) return h; const i = h.lastIndexOf('</div>'); return h.slice(0, i) + theTk() + h.slice(i); };
+  const vKnCu2 = V.ketnoi;
+  V.ketnoi = () => (banThat() && !laAdminToi() ? '<div class="in pad"><div class="card mut">Trang này chỉ dành cho Admin.</div></div>' : vKnCu2());
+  /* Admin xem app theo vai trò khác: quyền trong từng ô cũng đổi theo (máy chủ vẫn giữ quyền thật) */
+  window.SODO_DOI_VAI = (v) => {
+    if (!banThat() || !laAdminToi() || !VT[v]) return;
+    if (!LIVE.vaiThat) LIVE.vaiThat = LIVE.me.vai_tro;
+    LIVE.me.vai_tro = v; ROLES[v].n = LIVE.me.ho_ten || ROLES[v].n;
+  };
   window.SODO_LICH_TOI = () => (banThat() ? ['u:' + uidToi(), nhomLich(LIVE.me.vai_tro)] : null);
   const cu = { pt: FORM.pt, client: FORM.client, sched: FORM.sched, fb: FORM.fb, fbrep: FORM.fbrep, cc: FORM.cc, note: FORM.note };
   const tim = (l, id) => (APP.S[l] || []).find((x) => String(x.id) === String(id));
@@ -1833,5 +1851,5 @@
     try { const m = await taiToi(); LIVE.dangMo = false; vaoApp(m); } catch (e) { LIVE.dangMo = false; LIVE.loi = loiVi(e); veAuth(); }
     if (LIVE.dangMo) { LIVE.dangMo = false; veAuth(); }
   })();
-  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { LIVE.me = null; veAuth(); } });
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { LIVE.me = null; const ra = $1('#tkRa'); if (ra) ra.hidden = true; veAuth(); } });
 })();

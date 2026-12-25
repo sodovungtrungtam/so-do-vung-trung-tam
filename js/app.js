@@ -161,7 +161,7 @@ V.home=()=>{const kpi=PH.reduce((a,p)=>a+p.kpi,0);
  const btns=`<div class="row g8">${quick.map(([k,l])=>`<button class="btn wq" data-a="go" data-id="${k}">${l}</button>`).join('')}</div>`;
  return `<div class="in vdtop">${dateBar()}${feat()}<div class="row"><h2>Vinh danh</h2><button class="btn g" data-a="go" data-id="chot">Vụ chốt mới</button></div>${honBox()}</div><section class="hero">${SKY}<div class="in"><p>Chào ${esc(ROLES[S.role].n)} · ${esc(ROLES[S.role].t)}</p>${LEAD()?`<h1>Mục tiêu doanh số tháng 12: ${fmt(kpi)} triệu</h1>
  <div class="figs">${[[fmt(kpi)+' tr','Mục tiêu doanh số tháng'],[S.deals.length,'Vụ chốt trong tháng'],[S.houses.length,'Căn trong kho vùng'],[S.houses.filter(h=>h.giaCu).length,'Căn đang giảm chào']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}</div><p class="note">Chỉ Chủ tịch, Giám đốc vùng và Trưởng khu vực thấy thống kê này · số liệu mẫu</p>`
- :S.role==='sep'?(()=>{const a=myRoom();return `<h1>Phòng Hoa Vinh · HV01</h1><div class="figs">${[[PH[0].ns,'Nhân sự trong phòng'],[a.reduce((x,y)=>x+y,0),'Khách anh em đang chăm'],[a[5],'Khách đã chốt'],[S.bv.filter(b=>PERS[b.by]==='Hoa Vinh').length,'Căn trên bảng vàng']].map(([x,y])=>`<div><b>${x}</b><span>${y}</span></div>`).join('')}</div>${btns}`})():`<h1>Cùng Vùng Trung Tâm về đích tháng 12</h1>${btns}`}</div></section>
+ :S.role==='sep'?(()=>{const a=myRoom();return `<h1>Phòng Hoa Vinh · HV01</h1><div class="figs">${[[(PH[0]||{}).ns||0,'Nhân sự trong phòng'],[a.reduce((x,y)=>x+y,0),'Khách anh em đang chăm'],[a[5],'Khách đã chốt'],[S.bv.filter(b=>PERS[b.by]==='Hoa Vinh').length,'Căn trên bảng vàng']].map(([x,y])=>`<div><b>${x}</b><span>${y}</span></div>`).join('')}</div>${btns}`})():`<h1>Cùng Vùng Trung Tâm về đích tháng 12</h1>${btns}`}</div></section>
  <div class="in pad"><h2>Quảng cáo nhà</h2>${bvHome()}${todayBox()}
  <h2>Chức năng</h2><div class="grid">${MODS.filter(([k])=>can(k)).map(([k,t,g])=>`<button class="tile" data-a="go" data-id="${k}"><i>${IC[k]?ico(IC[k]):g}</i><span>${t}</span></button>`).join('')}</div>
  ${quoteCard()}<p class="mt"><button class="btn g" data-a="reset">Khôi phục dữ liệu mẫu</button></p></div>`};
@@ -433,7 +433,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;FORM[
 document.addEventListener('input',e=>{const k=e.target.dataset.flt;if(k){S.f[k]=e.target.value;fillH();save()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.matches('[data-ph]')&&t.files[0]){const l=t.closest('label');l.style.backgroundImage=`url(${URL.createObjectURL(t.files[0])})`;l.classList.add('on')}
  if(t.name==='att'){const n=$('#attn');if(n)n.textContent=t.files[0]?'Đính kèm: '+t.files[0].name:'Bấm + để gửi ảnh, sổ, giấy tờ.'}
- if(e.target.id==='role'){if(e.target.disabled)return;S.role=e.target.value;S.tab.lo='';render();toast('Đang xem với vai trò '+RN[S.role])}});
+ if(e.target.id==='role'){if(e.target.disabled)return;S.role=e.target.value;if(window.SODO_DOI_VAI)window.SODO_DOI_VAI(S.role);S.tab.lo='';render();toast('Đang xem với vai trò '+RN[S.role])}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('g[data-a]'))e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));if(e.key==='Enter'&&e.target.matches('label.btn'))e.target.querySelector('input')?.click()});
 $('#role').value=S.role;
 render();
