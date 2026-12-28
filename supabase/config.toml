@@ -12,3 +12,8 @@ entrypoint = "./functions/dtk-tim-nha/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/luu-drive/index.ts"
+
+[functions.tro-ly-ai]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/tro-ly-ai/index.ts"

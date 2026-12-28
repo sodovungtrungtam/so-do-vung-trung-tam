@@ -349,3 +349,4 @@ body.khoa{overflow:hidden}
 .lhn{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:14px}
 .lhn .btn{padding:0 8px;text-decoration:none}
 .lhn .zl{background:#0068ff;box-shadow:none}.lhn .fbk{background:#1465d8;box-shadow:none}
+.tlac{display:flex;align-items:center;gap:12px;padding:0 4px;color:var(--mut)}#tlaMsgs .cbn{white-space:pre-wrap;overflow-wrap:anywhere}#tlaKho summary{cursor:pointer;min-height:32px}

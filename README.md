@@ -45,3 +45,4 @@ Vài phút sau web chạy ở https://sodovungtrungtam.github.io/so-do-vung-trun
 - **Lọc nhà Đại Thế Kỷ** qua trạm `dtk-tim-nha` (robot kéo kho ĐTK mỗi 10 phút, AI Gemini + Groq hiểu câu nói của khách).
 - Mã nguồn Supabase nằm trong `supabase/` · Supabase đã nối GitHub nên đẩy lên `main` là tự cài migrations + trạm.
 - Secrets cần dán trong Supabase › Edge Functions › Secrets (của dự án Sổ Đỏ): `DTK_USERNAME`, `DTK_PASSWORD`, `GEMINI_API_KEY`, `GROQ_API_KEY`.
+- **Trợ lý AI** qua trạm `tro-ly-ai` (Gemini, dự phòng Groq). Kho bài học là tài liệu nội bộ nên không nằm trong repo: Admin nạp tệp `.zip` ngay trong app và chọn ai được hỏi.
