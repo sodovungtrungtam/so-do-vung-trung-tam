@@ -1856,6 +1856,119 @@
     window.SODO.status = () => [...st(), ['Tài khoản Sổ Đỏ', !!(LIVE.me && LIVE.me.trang_thai === 'hoat_dong'), LIVE.me ? (LIVE.me.ho_ten || LIVE.me.gmail) + ' · ' + (VT[LIVE.me.vai_tro] || TT[LIVE.me.trang_thai]) : 'Chưa đăng nhập']];
   }
 
+  /* ---------- Trợ lý AI (Di 28/12/2026): hỏi đáp qua trạm tro-ly-ai ---------- */
+  MODS.splice(MODS.findIndex((m) => m[0] === 'loc') + 1, 0, ['tla', 'Trợ lý AI', 'AI']);
+  IC.tla = 'M12 3v3M6 7h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM9 12h.01M15 12h.01M9.5 15.5h5M2 12v3M22 12v3';
+  const TLA = { uid: '', tin: [], ban: false, nhap: '', tt: null, dangTai: false, loi: '', nap: false, xoa: false };
+  const TLA_GOI = ['Khách đòi xem sổ trước khi đi xem nhà thì trả lời sao?', 'Trước khi khách cọc mình cần kiểm tra gì?', 'Khách xem nhiều căn mà vẫn chưa chốt thì làm sao?', 'Chỉ mình cách chăm khách trên Zalo với'];
+  const TLA_PV = [['ql', 'Chỉ quản lý Vùng'], ['sep', 'Quản lý Vùng + Sếp phòng'], ['tat_ca', 'Cả Vùng']];
+  const tlaKhoa = () => 'sodo-tro-ly-ai-' + LIVE.me.id;
+  const tlaLuu = () => { try { localStorage.setItem(tlaKhoa(), JSON.stringify(TLA.tin.slice(-40))); } catch (e) {} };
+  function tlaMo() {
+    if (TLA.uid === LIVE.me.id) return;
+    Object.assign(TLA, { uid: LIVE.me.id, tin: [], nhap: '', tt: null, loi: '' });
+    try { const v = JSON.parse(localStorage.getItem(tlaKhoa())); if (Array.isArray(v)) TLA.tin = v; } catch (e) {}
+  }
+  async function tlaTram(body) {
+    const { data: { session } } = await sb.auth.getSession();
+    let r;
+    try {
+      r = await fetch(SB_URL + '/functions/v1/tro-ly-ai', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + ((session && session.access_token) || SB_KEY) }, body: JSON.stringify(body) });
+    } catch (e) { throw new Error('Mạng đang yếu, bạn thử lại giúp mình nha'); }
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j) throw new Error((j && j.loi) || 'Trợ lý AI chưa trả lời được, bạn thử lại sau ít phút nha');
+    return j;
+  }
+  async function tlaTrangThai() {
+    if (TLA.dangTai) return; TLA.dangTai = true;
+    try { TLA.tt = await tlaTram({ viec: 'trang_thai' }); TLA.loi = ''; } catch (e) { TLA.tt = TLA.tt || {}; TLA.loi = e.message; }
+    TLA.dangTai = false; tlaVe();
+  }
+  /* Chữ AI trả về: bỏ dấu tiêu đề, giữ in đậm */
+  const tlaChu = (t) => esc(t).replace(/^#{1,6}\s+(.*)$/gm, '**$1**').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/^(\s*)[*-]\s+/gm, '$1• ');
+  const tlaTin = () => TLA.tin.map((m, i) => `<div class="cb${m.who === 'me' ? ' toi' : ''}"><div class="cbn">${m.who === 'me' ? esc(m.t) : tlaChu(m.t)}</div>${m.who === 'ai' ? `<div class="tlac"><small>${m.bai ? '📚 Theo kho bài học' : '💡 Hiểu biết chung'}</small><button class="lk2" data-a="tlaChep" data-id="${i}">Sao chép</button></div>` : ''}</div>`).join('')
+    + (TLA.ban ? '<div class="cb"><div class="cbn">⏳ Mình đang tìm câu trả lời…</div></div>' : '')
+    || `<div class="cb"><div class="cbn">Dạ chào ${esc(LIVE.me.ho_ten || 'bạn')}! Mình là Trợ lý AI của Vùng. Bạn hỏi mình về kiếm khách, chăm khách, dẫn khách, đàm phán hay pháp lý nhà đất đều được nha 💕</div></div><div class="chips2">${TLA_GOI.map((g, i) => `<button data-a="tlaGoi" data-id="${i}">${esc(g)}</button>`).join('')}</div>`;
+  const tlaCuon = () => { const o = document.getElementById('tlaMsgs'); if (o) o.scrollTop = o.scrollHeight; };
+  function tlaKho() {
+    const t = TLA.tt;
+    if (TLA.loi) return `<div class="card ann mt"><p class="sm">${esc(TLA.loi)}</p><button class="mini" data-a="tlaLai">Thử lại</button></div>`;
+    if (!t || !t.la_admin || LIVE.vaiThat && LIVE.me.vai_tro !== LIVE.vaiThat) return '';
+    return `<details class="card mt"${t.co_kho ? '' : ' open'}><summary><b>📚 Kho bài học</b> <span class="mut sm">· chỉ Admin thấy</span></summary>
+      <p class="sm">${t.co_kho ? `Đang dùng <b>${t.so_bai} bài</b> (${t.so_muc} mục), nạp lúc ${esc(ago(t.nap_luc))}.` : 'Chưa có bài học nào, Trợ lý AI đang trả lời bằng hiểu biết chung. Bạn chọn tệp .zip kiến thức để nạp nha.'}</p>
+      <label class="btn${TLA.nap ? ' g' : ''}" style="width:100%">${TLA.nap ? '⏳ Đang nạp…' : t.co_kho ? 'Nạp tệp .zip mới (thay kho cũ)' : 'Chọn tệp .zip kiến thức'}<input type="file" accept=".zip,application/zip" hidden data-tlazip${TLA.nap ? ' disabled' : ''}></label>
+      <div class="mt">${F('Ai được hỏi kho bài học', `<select data-tlapv>${TLA_PV.map(([k, n]) => `<option value="${k}"${t.pham_vi === k ? ' selected' : ''}>${n}</option>`).join('')}</select>`)}</div>
+      <p class="mut sm">Người ngoài phạm vi vẫn hỏi được, nhưng Trợ lý chỉ trả lời bằng hiểu biết chung.</p></details>`;
+  }
+  /* Chỉ vẽ lại phần thay đổi để không mất chữ đang gõ */
+  function tlaVe() {
+    if (APP.S.view !== 'tla' || !banThat()) return;
+    const o = document.getElementById('tlaMsgs'), k = document.getElementById('tlaKho'), n = document.getElementById('tlaGui'), x = document.getElementById('tlaMoi');
+    if (!o) return;
+    const mo = k.querySelector('details[open]');
+    o.innerHTML = tlaTin(); k.innerHTML = tlaKho(); if (mo && k.firstElementChild) k.firstElementChild.open = true; n.disabled = TLA.ban; x.hidden = !TLA.tin.length; x.textContent = TLA.xoa ? 'Bấm lần nữa để xoá' : '＋ Cuộc trò chuyện mới';
+    tlaCuon();
+  }
+  V.tla = () => {
+    if (!banThat()) return '<div class="in pad"><div class="card">🤖 Đăng nhập tài khoản Sổ Đỏ để hỏi Trợ lý AI nha.</div></div>';
+    tlaMo(); if (!TLA.tt) tlaTrangThai();
+    setTimeout(tlaCuon, 0);
+    return `<div class="in pad chwrap"><div class="row"><span class="mut sm">Hỏi gì cũng được, mình trả lời liền</span><button class="mini" id="tlaMoi" data-a="tlaMoi"${TLA.tin.length ? '' : ' hidden'}>＋ Cuộc trò chuyện mới</button></div>
+      <div class="chmsgs" id="tlaMsgs" aria-live="polite">${tlaTin()}</div>
+      <form class="chsend" data-f="tlaHoi"><textarea id="tlaNhap" name="m" rows="1" maxlength="1500" placeholder="Nhập câu hỏi…" aria-label="Nhập câu hỏi">${esc(TLA.nhap)}</textarea><button class="btn" id="tlaGui"${TLA.ban ? ' disabled' : ''}>Gửi</button></form>
+      <p class="mut sm">AI có thể nhầm. Pháp lý, thuế, vay ngân hàng thì kiểm tra lại trước khi cọc nha.</p>
+      <div id="tlaKho">${tlaKho()}</div></div>`;
+  };
+  async function tlaHoi(cau) {
+    if (TLA.ban || !cau) return;
+    const uid = TLA.uid, ls = TLA.tin.slice(-8).map((m) => ({ who: m.who, t: m.t }));
+    TLA.tin.push({ who: 'me', t: cau }); TLA.ban = true; TLA.nhap = '';
+    const i = document.getElementById('tlaNhap'); if (i) { i.value = ''; i.style.height = 'auto'; }
+    tlaVe();
+    const tin = TLA.tin;
+    try {
+      const j = await tlaTram({ viec: 'hoi', cau_hoi: cau, lich_su: ls });
+      if (TLA.uid === uid && TLA.tin === tin) { tin.push({ who: 'ai', t: j.tra_loi, bai: j.theo_bai ? 1 : 0 }); tlaLuu(); }
+    } catch (e) {
+      /* Lỗi thì trả câu hỏi lại ô nhập để bấm gửi lại */
+      if (TLA.uid === uid && TLA.tin === tin) {
+        tin.pop(); if (!TLA.nhap) { TLA.nhap = cau; const o = document.getElementById('tlaNhap'); if (o) o.value = cau; }
+      }
+      toast(e.message);
+    }
+    TLA.ban = false; tlaVe();
+  }
+  FORM.tlaHoi = (d) => tlaHoi(String(d.m || '').trim());
+  Object.assign(ACT, {
+    tlaGoi: (id) => tlaHoi(TLA_GOI[+id]),
+    tlaChep: (id) => { const m = TLA.tin[+id]; if (m) copy(m.t.replace(/\*\*/g, '')); },
+    tlaLai: () => tlaTrangThai(),
+    tlaMoi: () => {
+      if (TLA.ban) return;
+      if (!TLA.xoa) { TLA.xoa = true; tlaVe(); setTimeout(() => { TLA.xoa = false; tlaVe(); }, 4000); return; }
+      TLA.xoa = false; TLA.tin = []; tlaLuu(); tlaVe();
+    }
+  });
+  document.addEventListener('input', (e) => { const t = e.target; if (t.id === 'tlaNhap') { TLA.nhap = t.value; t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.id === 'tlaNhap' && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); e.target.form.requestSubmit(); } });
+  document.addEventListener('change', async (e) => {
+    const t = e.target;
+    if (t.matches('[data-tlapv]')) {
+      try { await tlaTram({ viec: 'pham_vi', gia_tri: t.value }); TLA.tt.pham_vi = t.value; toast('Đã đổi: ' + TLA_PV.find((x) => x[0] === t.value)[1]); } catch (x) { toast(x.message); }
+      tlaVe();
+    } else if (t.matches('[data-tlazip]') && t.files[0]) {
+      const f = t.files[0];
+      if (f.size > 10e6) return toast('Tệp lớn hơn 10 MB');
+      TLA.nap = true; tlaVe();
+      try {
+        const b64 = await new Promise((ok, loi) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => loi(new Error('Máy chưa đọc được tệp này')); r.readAsDataURL(f); });
+        const j = await tlaTram({ viec: 'nap', ten: f.name, du_lieu: b64 });
+        toast('Đã nạp ' + j.so_bai + ' bài học 🎉'); await tlaTrangThai();
+      } catch (x) { toast(x.message); }
+      TLA.nap = false; tlaVe();
+    }
+  });
+
   /* ---------- Khởi động ---------- */
   if (!sb) return;
   /* Máy đã lưu phiên đăng nhập thì chỉ hiện "Đang mở app…" trong lúc kiểm tra, không hiện nhầm trang đăng nhập */
