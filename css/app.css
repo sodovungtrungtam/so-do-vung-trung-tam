@@ -338,3 +338,4 @@ body.khoa{overflow:hidden}
 .toph select{max-width:30vw;padding-inline:10px;font-size:14px}.toph select:disabled{padding-inline:10px}
 @media (max-width:420px){.logo .lt{font-size:clamp(18px,5.3vw,26px)}.toph select{max-width:28vw}}
 @media (max-width:420px){.logo .lt{font-size:clamp(16px,4.9vw,24px)}.toph{gap:4px}.toph select{max-width:27vw;padding-inline:8px}.tkra{min-width:40px;padding:3px 5px;font-size:10px}.top .in{gap:6px}}
+.tlac{display:flex;align-items:center;gap:12px;padding:0 4px;color:var(--mut)}#tlaMsgs .cbn{white-space:pre-wrap;overflow-wrap:anywhere}#tlaKho summary{cursor:pointer;min-height:32px}
